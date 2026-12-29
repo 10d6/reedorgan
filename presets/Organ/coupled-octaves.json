@@ -1,0 +1,13 @@
+{
+  "synthkit": 1,
+  "synth": "reed-organ",
+  "patchVersion": 1,
+  "name": "Coupled Octaves",
+  "params": {
+    "stop.dolce": 1,
+    "stop.dulciana": 1,
+    "couple.bass": 1,
+    "couple.treble": 1,
+    "swell": 0.7
+  }
+}

@@ -130,7 +130,21 @@ twice as fast. 36 a minute, in turn, holds a four-part chord.
 `reed_lab wind` checks all of this. The player's habits are judgement: nothing
 measured describes how someone pumps.
 
-## 7. Known limits
+## 7. Couplers and Grand Organ
+
+**A coupler** is a lever from each key to the *pallet* an octave away: down from the
+keys below middle C, up from middle C (KB §2.2). It doesn't move the other key, so
+it never chains, and a note held by both its key and a coupler is one pallet: the
+reeds sound once. At the ends of the keyboard there is nothing to couple to. The
+renders are identical to playing the extra notes by hand. The coupled reeds draw
+their own wind.
+
+**Grand Organ** lifts every mute as far as its slider goes, unless a stop is already
+drawn further. Part way it's a crescendo, since barely open reeds don't speak yet.
+It leaves the couplers and the Vox Humana alone. The real lever springs back; here
+it stays where it's put, except on a pedal (CC 66).
+
+## 8. Known limits
 
 - **It starts on too little wind:** the published reed sounds at 100 Pa; measured
   reeds need about 200.
@@ -148,7 +162,7 @@ measured describes how someone pumps.
 - **Tone is unverified.** Nothing measured says how bright an American organ's
   reeds are; that needs a recording.
 
-## 8. Tried, not kept
+## 9. Tried, not kept
 
 - The KB's reed sizes (its §2.4): the lowest F and the top octave never spoke.
 - A scale designed for 24-cycle attacks: half as quick as the harmonium.
