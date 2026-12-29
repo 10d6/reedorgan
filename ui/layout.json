@@ -64,6 +64,26 @@
       ]
     },
     {
+      "title": "Couplers",
+      "info": "Each key also opens the valve an octave away: down from the keys below middle C, up from middle C. It takes twice the wind.",
+      "controls": [
+        {
+          "type": "drawknob",
+          "params": [
+            "couple.bass"
+          ],
+          "onOff": true
+        },
+        {
+          "type": "drawknob",
+          "params": [
+            "couple.treble"
+          ],
+          "onOff": true
+        }
+      ]
+    },
+    {
       "title": "Vox Humana",
       "info": "A cardboard paddle turning in front of the reeds, driven by the organ's own wind. It takes a couple of seconds to get going, and turns faster with more wind. Half drawn, it turns slowly.",
       "controls": [
@@ -115,10 +135,24 @@
           "param": "wind.tread",
           "label": "Treading",
           "info": "How fast your own feet go down: full strokes a minute with no wind to push against. Slower is smoother and moves less air. The automatic player doesn't use it."
+        }
+      ]
+    },
+    {
+      "title": "Knee levers",
+      "info": "Click a lever to swing it right over or back, or drag it part way. Grand Organ lifts every stop at once, however few are drawn: part way, it's a crescendo. The swell opens a lid over the reeds.",
+      "controls": [
+        {
+          "type": "kneeLever",
+          "params": [
+            "grand"
+          ]
         },
         {
-          "param": "swell",
-          "size": "large"
+          "type": "kneeLever",
+          "params": [
+            "swell"
+          ]
         }
       ]
     },
@@ -141,9 +175,9 @@
     {
       "accordion": [
         {
-          "title": "Stops as dials",
+          "title": "Stops and levers as dials",
           "collapsed": true,
-          "info": "The same stops, for typing an exact value or right-clicking to choose MIDI learn.",
+          "info": "The same controls, for typing an exact value or right-clicking to choose MIDI learn.",
           "controls": [
             {
               "param": "stop.subbass",
@@ -179,6 +213,22 @@
             },
             {
               "param": "stop.voxhumana",
+              "size": "small"
+            },
+            {
+              "param": "couple.bass",
+              "size": "small"
+            },
+            {
+              "param": "couple.treble",
+              "size": "small"
+            },
+            {
+              "param": "grand",
+              "size": "small"
+            },
+            {
+              "param": "swell",
               "size": "small"
             }
           ]

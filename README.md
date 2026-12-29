@@ -32,13 +32,16 @@ swells under the mod wheel.
 |---|---|
 | Mod wheel (CC 1) | how hard the player pumps |
 | CC 11 or CC 4 | the knee swell |
+| CC 66 (middle pedal) | the Grand Organ lever |
 | CC 92 | the Vox Humana |
 | CC 64, CC 67 | right and left treadle |
 
-**So far:** the reeds, all five sets, half-drawn stops, the
-fan and the bellows. **Still to come:** 
-couplers, the case and noises, and a cabinet to
-play it from ([plan](docs/PLAN.md)). The swell and room are stand-ins.
+**Couplers** make each key play an octave lower (bass) or higher (treble) as well.
+The **Grand Organ** knee lever brings on every stop at once, or gradually.
+
+**So far:** the reeds, all five sets, half-drawn stops, couplers, knee levers, the
+fan and the bellows. **Still to come:** the case, the noises and a proper swell
+([plan](docs/PLAN.md)). The swell and room are stand-ins for now.
 
 How it works: [docs/MODEL.md](docs/MODEL.md). Building it and running the
 checks: [CLAUDE.md](CLAUDE.md).
