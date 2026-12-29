@@ -11,7 +11,8 @@ class Noises {
   static constexpr int kZones = 4;
   enum Kind { KeyDown, PalletShut, StopOut, StopIn, Foot };
 
-  void prepare(double rate) { rate_ = rate; for (Knock& k : knock_) k.left = 0; seed_ = 0x1886u; hiss_ = {}; bed_ = {}; rush_ = 0; hissLow_ = coef(1700); hissHigh_ = coef(500); top_ = {}; rushLow_ = coef(420); }
+  void prepare(double rate) { rate_ = rate; for (Knock& k : knock_) k.left = 0; seed_ = 0x1886u; hiss_ = {}; bed_ = {}; rush_ = 0; hissLow_ = coef(1700); hissHigh_ = coef(500); top_ = {}; rushLow_ = coef(420);
+    puff_ = {}; blown_ = {}; puffFade_ = float(std::exp(-1 / (0.045 * rate))); puffRise_ = float(1 - std::exp(-1 / (0.006 * rate))); }
 
   // Something hits something, `after` seconds from now.
   void hit(Kind kind, int zone, float amount, double after) {
@@ -38,9 +39,14 @@ class Noises {
       k.low += k.cut * (white() * k.grain - k.low); k.grain *= k.fade; out[k.zone] += x + k.low;
     }
   }
+  // A pallet cracking open: the wind squeezes past its edge before the reed has begun to swing.
+  // flow: mL/s of air that would hiss as much.
+  void puff(int zone, float flow) { float& p = puff_[std::size_t(std::clamp(zone, 0, kZones - 1))]; p = std::min(p + flow, 4000.f); }
   // Air rushing through a quarter's reeds. flow: how much, mL/s, this sample: it hisses in time with the tongues.
   float hiss(int z, float flow) {
-    const std::size_t i = std::size_t(z); const float x = white() * std::sqrt(std::max(0.f, flow));
+    const std::size_t i = std::size_t(z);
+    puff_[i] = puff_[i] > 0.01f ? puff_[i] * puffFade_ : 0.f; blown_[i] += puffRise_ * (puff_[i] - blown_[i]); if (blown_[i] < 0.001f) blown_[i] = 0;
+    const float x = white() * std::sqrt(std::max(0.f, flow) + blown_[i]);
     top_[i] += hissLow_ * (x - top_[i]); hiss_[i] += hissLow_ * (top_[i] - hiss_[i]); bed_[i] += hissHigh_ * (hiss_[i] - bed_[i]); return hiss_[i] - bed_[i];
   }
   // Air pushed out of the feeders, low down in the case.
@@ -52,5 +58,5 @@ class Noises {
   float coef(double hz) const { return float(1 - std::exp(-6.283185307 * hz / rate_)); }
   float white() { seed_ ^= seed_ << 13; seed_ ^= seed_ >> 17; seed_ ^= seed_ << 5; return float(std::int32_t(seed_)) * 4.6566129e-10f; }
   float unit() { return 0.5f + 0.5f * white(); }
-  std::array<Knock, 32> knock_{}; std::array<float, kZones> top_{}, hiss_{}, bed_{}; float rush_ = 0, hissLow_ = 0, hissHigh_ = 0, rushLow_ = 0; double rate_ = 48000; std::uint32_t seed_ = 1;
+  std::array<Knock, 32> knock_{}; std::array<float, kZones> top_{}, hiss_{}, bed_{}, puff_{}, blown_{}; float puffFade_ = 0, puffRise_ = 0, rush_ = 0, hissLow_ = 0, hissHigh_ = 0, rushLow_ = 0; double rate_ = 48000; std::uint32_t seed_ = 1;
 };
