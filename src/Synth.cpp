@@ -50,12 +50,12 @@ struct ReedOrgan : Synth {
     for (int i = 0; i < kStops; ++i) stops[std::size_t(i)] = b.add(kStop[i].id).name(kStop[i].name).range(0, 1).def(kStop[i].def).group("Stops");
     couple[0] = b.add("couple.bass").name("Bass Coupler").toggle().def(0).group("Couplers");
     couple[1] = b.add("couple.treble").name("Treble Coupler").toggle().def(0).group("Couplers");
-    grand = b.add("grand").name("Grand Organ").range(0, 1).def(0).group("Knee levers").cc(66);   // a middle pedal is the knee
+    grand = b.add("grand").name("Grand Organ").range(0, 1).def(0).group("Grand Organ and swell").cc(66);   // a middle pedal is the knee
     wind = b.add("wind.pressure").name("Pumping").range(0, 900).def(kNormalWind).unit("Pa").group("Wind").cc(1);   // what the player holds it at
     pumping = b.add("wind.auto").name("Automatic Pumping").toggle().def(1).group("Wind");
     direct = b.add("wind.direct").name("Direct Wind").toggle().def(0).group("Wind");
     tread = b.add("wind.tread").name("Treading Speed").range(10, 90).def(36).unit("/min").group("Wind");   // your feet, not the player's
-    swell = b.add("swell").name("Knee Swell").range(0, 1).def(0.6).smoothing(30).group("Knee levers").cc(11).cc(4);
+    swell = b.add("swell").name("Knee Swell").range(0, 1).def(0.6).smoothing(30).group("Grand Organ and swell").cc(11).cc(4);
     touch = b.add("key.touch").name("Touch").range(0, 1).def(0.3).group("Action");
     uneven = b.add("reeds.uneven").name("Unevenness").range(0, 1).def(0.4).group("Action");
     fanStop = b.add("stop.voxhumana").name("Vox Humana").range(0, 1).def(0).group("Vox Humana").cc(92);   // CC 92 is MIDI's tremolo

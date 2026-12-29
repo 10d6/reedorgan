@@ -139,7 +139,7 @@ reeds sound once. At the ends of the keyboard there is nothing to couple to. The
 renders are identical to playing the extra notes by hand. The coupled reeds draw
 their own wind.
 
-**Grand Organ** lifts every mute as far as the lever goes, unless a stop is already
+**Grand Organ** lifts every mute as far as its slider goes, unless a stop is already
 drawn further. Part way it's a crescendo, since barely open reeds don't speak yet.
 It leaves the couplers and the Vox Humana alone. The real lever springs back; here
 it stays where it's put, except on a pedal (CC 66).

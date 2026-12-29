@@ -139,20 +139,16 @@
       ]
     },
     {
-      "title": "Knee levers",
-      "info": "Click a lever to swing it right over or back, or drag it part way. Grand Organ lifts every stop at once, however few are drawn: part way, it's a crescendo. The swell opens a lid over the reeds.",
+      "title": "Grand Organ and swell",
+      "info": "Grand Organ brings on every stop at once, however few are drawn: part way, it's a crescendo. The swell opens a lid over the reeds. On a real organ, both are levers for the knees.",
       "controls": [
         {
-          "type": "kneeLever",
-          "params": [
-            "grand"
-          ]
+          "param": "grand",
+          "type": "slider"
         },
         {
-          "type": "kneeLever",
-          "params": [
-            "swell"
-          ]
+          "param": "swell",
+          "type": "slider"
         }
       ]
     },
@@ -175,7 +171,7 @@
     {
       "accordion": [
         {
-          "title": "Stops and levers as dials",
+          "title": "Stops as dials",
           "collapsed": true,
           "info": "The same controls, for typing an exact value or right-clicking to choose MIDI learn.",
           "controls": [
@@ -221,14 +217,6 @@
             },
             {
               "param": "couple.treble",
-              "size": "small"
-            },
-            {
-              "param": "grand",
-              "size": "small"
-            },
-            {
-              "param": "swell",
               "size": "small"
             }
           ]

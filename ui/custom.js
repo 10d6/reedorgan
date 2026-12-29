@@ -57,17 +57,6 @@ export function register(sk) {
     });
   });
 
-  // A knee lever: hangs under the keys and swings to the right.
-  sk.widget("kneeLever", (el, ctx) => {
-    const id = ctx.spec.params[0], name = ctx.param(id).name;
-    el.classList.add("knee");
-    const box = document.createElement("div"), arm = document.createElement("i"), label = document.createElement("div"), state = document.createElement("div");
-    box.className = "kl"; label.className = "kl-name"; label.textContent = name; state.className = "dk-state"; state.setAttribute("aria-hidden", "true");
-    box.append(arm); el.append(box, label, state);
-    const said = (v) => (v < 0.02 ? "Off" : v > 0.98 ? "Full" : Math.round(v * 100) + "%");
-    slides(box, ctx, id, name, { along: (dx) => dx / 90, said }, (v) => { box.style.setProperty("--out", v); state.textContent = said(v); });
-  });
-
   // A round-faced gauge on a live meter. o: source, full, step (between marks), per (units at 1), label, words(value).
   const gauge = (el, ctx, o) => {
     el.classList.add("gauge"); el.setAttribute("role", "meter"); el.setAttribute("aria-label", o.label); el.setAttribute("aria-valuemin", "0"); el.setAttribute("aria-valuemax", String(o.full));
