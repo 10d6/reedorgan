@@ -1,7 +1,8 @@
 # Development plan
 
 Written 28 December 2026, before any code; a copy of the owner's plan document.
-**Status:** stages 1 to 5 done. Built early: every stop and half-drawn stops
+**Status:** stages 1 to 5 done. Added on request: arpeggiator,
+sequencer and modulation. Built early: every stop and half-drawn stops
 (stage 4), drawknobs (stage 6). Next: the page as a
 whole (stage 6), then calibration and presets (stage 7). What was learned since is in
 [MODEL.md](MODEL.md), which wins where the two differ.

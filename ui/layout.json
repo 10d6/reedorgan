@@ -205,11 +205,73 @@
       ]
     },
     {
+      "tabs": [
+        {
+          "title": "Arpeggiator and sequencer",
+          "sections": [
+            {
+              "kit": "arp",
+              "wide": true,
+              "info": "Arp plays the keys you hold one after another. Sequencer lets them sound and adds a pattern to each. Low reeds are slow to speak, so keep the gate long and the rate gentle down there."
+            },
+            {
+              "kit": "arpPattern",
+              "wide": true
+            },
+            {
+              "kit": "arpEnv",
+              "collapsed": true,
+              "info": "Off, each reed starts and stops by itself. The others fade notes in and out, which no real organ can do."
+            },
+            {
+              "kit": "arpPhrase",
+              "collapsed": true,
+              "info": "The volume from the first key down to the last one up. With the sequencer, one covers all the keys you hold. For a swell more like a player's, route it to Knee Swell, Pumping or Grand Organ in Modulation."
+            }
+          ]
+        },
+        {
+          "title": "Modulation",
+          "sections": [
+            {
+              "kit": "modMatrix",
+              "wide": true,
+              "info": "Velocity, key position and other sources that differ from note to note reach the stops, Grand Organ, level, pitch and tune. The pan, swell, wind, tremolo, noises and room are shared by the whole organ, so those need a source that is too: an LFO, the mod wheel, a shape."
+            },
+            {
+              "title": "Tune and pan",
+              "info": "They add to the Tune and Pan at the top of the page, which can't be modulated. Tune Offset can differ from note to note; Pan Offset moves the whole organ. For wider pitch moves, up to an octave, choose Pitch Offset as the destination.",
+              "controls": [
+                {
+                  "param": "tune.offset"
+                },
+                {
+                  "param": "pan.offset"
+                }
+              ]
+            },
+            {
+              "kit": "lfo1"
+            },
+            {
+              "kit": "lfo2"
+            },
+            {
+              "kit": "shape1"
+            },
+            {
+              "kit": "shape2"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "accordion": [
         {
           "title": "Stops as dials",
           "collapsed": true,
-          "info": "The same controls, for typing an exact value or right-clicking to choose MIDI learn.",
+          "info": "The same controls, for typing an exact value, or right-clicking to choose MIDI learn or Modulate.",
           "controls": [
             {
               "param": "stop.subbass",
