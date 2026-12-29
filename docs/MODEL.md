@@ -6,7 +6,7 @@ KB = the [reed organ knowledge base](https://github.com/10d6/instrument-research
 
 Keys and stops → how far each reed's pallet is lifted → **226 reeds on one wind
 pressure** → four groups across the keyboard, filtered down to the output rate →
-swell and room. The wind is a fixed pressure (the *Wind* control) until stage 3.
+fan, swell and room. The wind is a fixed pressure (the *Wind* control) until stage 3.
 
 `src/Synth.cpp` plays in `processGlobal`. Its voices are silent: they carry each
 key's pitch, so scales, bend and master tune reach the reeds.
@@ -72,7 +72,25 @@ amounts are by judgement.
 (`Tuning.h`, generated). *Unevenness* adds each reed's own error, from a fixed
 seed; at its default 2.4 cents rms.
 
-## 5. Known limits
+## 5. The fan (`src/Fan.h`)
+
+*Vox Humana* is a cardboard paddle turned by an air motor in front of the cells
+(KB §2.5). Its speed is simulated: a push that goes as the motor's airflow, drag
+as speed squared, rubbing bearings; pushed in, a brake and a weight that parks it
+edge-on. At 600 Pa it gives 5.25 beats a second, two a turn, like the one rebuilt
+paddle on record. It gives 4.3 at 300 Pa and 5.9 at 900: at most 1.41 times the
+speed for twice the air. It takes about 2.3 s to get going and 1 to 3 to stop. A
+stop drawn half way gives 3.4; under about an eighth it doesn't turn.
+
+What it covers loses mostly highs and a little level. At the default depth, treble
+above 2 kHz swings about 7 dB and the lows about 3. **The depth is by ear:** nothing
+measured says how deep a real one is. So are the card's warp (treble and bass
+lag each other a little) and its smaller reach in the bass.
+
+It acts on what leaves the cells, not on the wind, so pitch stays put. It doesn't
+yet use up wind (stage 3) or make a sound of its own.
+
+## 6. Known limits
 
 - **It starts on too little wind:** the published reed sounds at 100 Pa; measured
   reeds need about 200.
@@ -90,9 +108,11 @@ seed; at its default 2.4 cents rms.
 - **Tone is unverified.** Nothing measured says how bright an American organ's
   reeds are; that needs a recording.
 
-## 6. Tried, not kept
+## 7. Tried, not kept
 
 - The KB's reed sizes (its §2.4): the lowest F and the top octave never spoke.
 - A scale designed for 24-cycle attacks: half as quick as the harmonium.
 - A pallet opening in a straight line: clicks on release.
 - Shut pallets leaking 0.4 %: a tone at -45 dB that ended in a click.
+- A fan stopped by friction alone: at some moments it parked flat across the
+  reeds and left them muffled. `reed_lab fan` lets go at 400 different moments.

@@ -1,0 +1,12 @@
+{
+  "synthkit": 1,
+  "synth": "reed-organ",
+  "patchVersion": 1,
+  "name": "Vox Humana",
+  "params": {
+    "stop.dolce": 1,
+    "stop.dulciana": 1,
+    "stop.voxhumana": 1,
+    "swell": 0.7
+  }
+}

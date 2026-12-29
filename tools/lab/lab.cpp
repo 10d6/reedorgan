@@ -2,12 +2,14 @@
 //   reed_lab bench            the published reed: pitch, slope, attack, second puff, threshold
 //   reed_lab solver           the bank against Runge-Kutta
 //   reed_lab scale [all]      every reed at 400, 600 and 900 Pa
+//   reed_lab fan              the tremolo: speed, starting and stopping
 //   reed_lab tune <file.h>    each reed's tuning correction (writes src/reed/Tuning.h)
 #include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <thread>
 #include <vector>
+#include "../../src/Fan.h"
 #include "../../src/reed/ReedBank.h"
 #include "../../src/reed/Scale.h"
 #include "Reference.h"
@@ -78,11 +80,28 @@ static void speed() {
     std::printf("  %3d reeds: %.1f %% of a core%s\n", n, 100 * std::chrono::duration<double>(std::chrono::steady_clock::now() - t).count(), std::isfinite(a) ? "" : " NOT FINITE"); check(std::isfinite(a), "finite"); }
 }
 
+static void fan() {
+  std::puts("Fan tremolo (a rebuilt one: 5.25 beats/s; twice the air, at most 1.41 times the speed):");
+  double at[3]; int n = 0; const double dt = 32 / 48000.0;
+  for (double p : {300., 600., 900.}) {
+    Fan f; f.reset(); double t = 0, up = 0; for (; t < 10; t += dt) { f.advance(dt, 1, p, 5.25); if (up == 0 && f.beats() > 0.9 * 5.25 * std::pow(p / 600, 0.25)) up = t; }
+    at[n++] = f.beats(); double stop = 0; for (t = 0; t < 20; t += dt) { f.advance(dt, 0, p, 5.25); if (stop == 0 && f.still()) stop = t; }
+    std::printf("  %3.0f Pa: %.2f beats/s, up to speed in %.1f s, stops in %.1f s\n", p, at[n - 1], up, stop);
+    check(f.still() && stop > 0.5 && stop < 3, "the fan stops"); for (int z = 0; z < Fan::kZones; ++z) check(f.cover(z) < 0.01f, "a parked fan is out of the way");
+  }
+  bool parks = true; for (int i = 0; i < 400; ++i) {   // let go at any moment, it must end clear of the reeds
+    Fan f; f.reset(); for (int k = 0; k < 6000 + 7 * i; ++k) f.advance(dt, 1, 300 + 1.5 * i, 5.25); for (double t = 0; t < 6; t += dt) f.advance(dt, 0, 600, 5.25);
+    parks = parks && f.still() && f.cover(3) < 0.01f; }
+  check(parks, "parks clear of the reeds from any angle");
+  check(std::fabs(at[1] - 5.25) < 0.05, "beats at normal wind"); check(at[2] / at[0] < std::sqrt(std::sqrt(3.0)) * 1.1 && at[2] > at[1] && at[1] > at[0], "speed follows the wind, gently");
+}
+
 int main(int argc, char** argv) {
   const char* c = argc > 1 ? argv[1] : ""; const bool every = !*c;
   if (every || !std::strcmp(c, "bench")) bench();
   if (every || !std::strcmp(c, "solver")) solver();
   if (every || !std::strcmp(c, "scale")) scale(argc > 2);
+  if (every || !std::strcmp(c, "fan")) fan();
   if (every || !std::strcmp(c, "speed")) { std::puts("Speed at 48 kHz, 4x:"); speed(); }
   if (!std::strcmp(c, "tune") && argc > 2) tune(argv[2]);
   std::printf(failures ? "%d FAILED\n" : "all passed\n", failures); return failures != 0;

@@ -1,8 +1,8 @@
 # Development plan
 
 Written 28 December 2026, before any code; a copy of the owner's plan document.
-**Status:** stage 1 done, stage 2 ready to play. Built early: every stop and
-half-drawn stops (from stage 4). What was learned since is in
+**Status:** stages 1 and 2 done. Built early: every stop and half-drawn stops
+(stage 4), the fan (stage 5), drawknobs (stage 6). Next: the wind (stage 3). What was learned since is in
 [MODEL.md](MODEL.md), which wins where the two differ.
 
 **Decided:** an Estey-style parlour organ; name "Reed Organ", id `reed-organ`,

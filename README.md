@@ -16,12 +16,16 @@ stops split at middle C.
 | 8' celeste | | Vox Jubilante |
 | 16' | Sub-Bass (lowest 13 keys) | |
 
-Low notes take a moment to speak and high ones start at once, as real reeds do.
-Key speed changes how a note starts, not how loud it is. The mod wheel is the
-wind, and an expression pedal (CC 11 or CC 4) the knee swell.
+The **Vox Humana** is a paddle turned by the wind in front of the reeds: a slow
+tremolo that takes a couple of seconds to get going.
 
-**So far:** the reeds, all five sets, half-drawn stops. **Still to come:** the
-bellows and treadles, couplers, the case, tremolo and noises, and a cabinet to
+Click a stop to draw it or push it in, or drag it part way. Low notes take a moment to speak and high ones start at once, as real reeds do.
+Key speed changes how a note starts, not how loud it is. The mod wheel is the
+wind, and an expression pedal (CC 11 or CC 4) the knee swell. CC 92 draws the Vox Humana.
+
+**So far:** the reeds, all five sets, half-drawn stops, the
+fan. **Still to come:** the
+bellows and treadles, couplers, the case and noises, and a cabinet to
 play it from ([plan](docs/PLAN.md)). The swell and room are stand-ins.
 
 How it works: [docs/MODEL.md](docs/MODEL.md). Building it and running the
