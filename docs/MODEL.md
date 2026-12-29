@@ -4,9 +4,10 @@ KB = the [reed organ knowledge base](https://github.com/10d6/instrument-research
 
 ## 1. The parts
 
-Keys and stops → how far each reed's pallet is lifted → **226 reeds on one wind
-pressure** → four groups across the keyboard, filtered down to the output rate →
-fan, swell and room. The wind is a fixed pressure (the *Wind* control) until stage 3.
+Feet → reservoir → chest, and keys and stops → how far each reed's pallet is
+lifted → **226 reeds on one wind pressure**, whose flow draws that pressure down →
+four groups across the keyboard, filtered down to the output rate → fan, swell
+and room.
 
 `src/Synth.cpp` plays in `processGlobal`. Its voices are silent: they carry each
 key's pitch, so scales, bend and master tune reach the reeds.
@@ -87,10 +88,42 @@ above 2 kHz swings about 7 dB and the lows about 3. **The depth is by ear:** not
 measured says how deep a real one is. So are the card's warp (treble and bass
 lag each other a little) and its smaller reach in the bass.
 
-It acts on what leaves the cells, not on the wind, so pitch stays put. It doesn't
-yet use up wind (stage 3) or make a sound of its own.
+It acts on what leaves the cells, not on the wind, so pitch stays put. It uses
+up to 0.4 L/s of wind (a guess), and makes no sound of its own yet.
 
-## 6. Known limits
+## 6. The wind (`src/Wind.h`)
+
+    reservoir:  C dp/dt = feet - reeds - fan - leaks - safety valve
+    trunk:      L dq/dt = p - chest - R q          chest:  Cc dpc/dt = q - reeds
+
+Each reed's flow comes from the reed model: 20 to 1,100 mL/s at 600 Pa, so a
+four-part chord on two sets takes about 1.5 L/s. That is why nothing about the sag
+is drawn by hand.
+
+| | Value | From |
+|---|---|---|
+| Reservoir | 24 L over 250-950 Pa (34 mL/Pa); under 250 it hangs open and holds nothing | size and pressure as KB §2.1, §6; the split is a guess |
+| A full stroke | 6 L | a sound reservoir takes four or fewer; ours five, as the feet fight the wind |
+| Leaks | 0.13 L/s | several minutes to reopen; ours three |
+| Safety valve | opens at 930 Pa | the top of the KB's range |
+| Trunk and chest | 15 cm², 15 L | guesses: they lose 13 Pa per L/s |
+
+**The automatic player** aims for the *Pumping* pressure. It tracks how much air the
+reeds take about half a second late, treads one foot after the other, and can't
+move more than about 10 L/s. A four-part chord dips 10 Pa and is held; ten notes on
+every set sink to about 450 Pa and stay there (each reed about 1.5 dB softer).
+
+**Direct Wind** shuts the reservoir off (a "ventil", KB §2.1), leaving 3 mL/Pa. The
+wind then answers in about a tenth of a second going up; going down it has to wait
+for the reeds to use it.
+
+**By foot:** automatic pumping off, then the page's treadles, the left and right
+arrows, or CC 67 and 64 (soft and sustain pedals).
+
+`reed_lab wind` checks all of this. The player's habits are judgement: nothing
+measured describes how someone pumps.
+
+## 7. Known limits
 
 - **It starts on too little wind:** the published reed sounds at 100 Pa; measured
   reeds need about 200.
@@ -108,7 +141,7 @@ yet use up wind (stage 3) or make a sound of its own.
 - **Tone is unverified.** Nothing measured says how bright an American organ's
   reeds are; that needs a recording.
 
-## 7. Tried, not kept
+## 8. Tried, not kept
 
 - The KB's reed sizes (its §2.4): the lowest F and the top octave never spoke.
 - A scale designed for 24-cycle attacks: half as quick as the harmonium.

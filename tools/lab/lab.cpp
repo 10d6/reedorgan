@@ -3,6 +3,7 @@
 //   reed_lab solver           the bank against Runge-Kutta
 //   reed_lab scale [all]      every reed at 400, 600 and 900 Pa
 //   reed_lab fan              the tremolo: speed, starting and stopping
+//   reed_lab wind             the bellows: sag, recovery, treadling, direct wind
 //   reed_lab tune <file.h>    each reed's tuning correction (writes src/reed/Tuning.h)
 #include <chrono>
 #include <cstdio>
@@ -10,6 +11,7 @@
 #include <thread>
 #include <vector>
 #include "../../src/Fan.h"
+#include "../../src/Wind.h"
 #include "../../src/reed/ReedBank.h"
 #include "../../src/reed/Scale.h"
 #include "Reference.h"
@@ -96,12 +98,35 @@ static void fan() {
   check(std::fabs(at[1] - 5.25) < 0.05, "beats at normal wind"); check(at[2] / at[0] < std::sqrt(std::sqrt(3.0)) * 1.1 && at[2] > at[1] && at[1] > at[0], "speed follows the wind, gently");
 }
 
+// Reeds and bellows together, printed twice a second.
+struct Organ {
+  std::vector<ReedSpec> v; ReedBank bank; Wind wind; Wind::Player who; double t = 0, low = 1e9, high = 0; float air[kMaxBuses][8];
+  Organ() { for (int s = 0; s < kSets; ++s) for (int k = kSetInfo[s].lo; k <= kSetInfo[s].hi; ++k) v.push_back(reedFor(Set(s), soundingHz(Set(s), 440 * std::exp2((k - 69) / 12.0)))); bank.prepare(v, std::vector<int>(v.size(), 0), 48000, 4); wind.prepare(1 / 192000.0); }
+  void keys(std::initializer_list<int> ks, std::initializer_list<Set> sets, float open) { for (int k : ks) for (Set s : sets) if (hasReed(s, k)) bank.setOpening(reedAt(s, k), open, 0.01); }
+  void run(double seconds, bool print = false) { low = 1e9; high = 0; const int blocks = int(seconds * 1500); for (int b = 0; b < blocks; ++b) {
+      wind.advance(32 / 48000.0, who, 0); for (int i = 0; i < 32; ++i) bank.tick([this](float f) { return wind.step(f); }, air);
+      low = std::min(low, wind.reservoir()); high = std::max(high, wind.reservoir()); t += 32 / 48000.0; if (print && b % 750 == 749) std::printf(" %.0f", wind.reservoir()); } if (print) std::puts(""); }
+};
+static void windTest() {
+  std::puts("Wind (reservoir, Pa, each half second):");
+  { Organ o; o.run(3); std::printf("  resting: %.0f-%.0f\n", o.low, o.high); check(o.low > 570 && o.high < 630, "rests where it's aimed");
+    o.keys({53, 60, 65, 69}, {Set::A, Set::B}, 1); std::printf("  four-part chord, two sets:"); o.run(4, true); const double four = o.low; o.run(3); std::printf("    settled: %.0f-%.0f\n", o.low, o.high);
+    check(four > 520 && four < 595, "a small chord sags a little"); check(o.low > 540, "and the player holds it");
+    const auto all = {Set::A, Set::B, Set::C, Set::D, Set::Sub}; o.keys({29, 41, 48, 53, 57, 60, 65, 69, 72, 77}, all, 1); std::printf("  ten notes, every set:"); o.run(5, true); o.run(20); std::printf("    after 25 s: %.0f-%.0f\n", o.low, o.high);
+    check(o.low < four - 30 && o.low > 300, "full organ sags more, and still sounds"); o.keys({29, 41, 48, 53, 57, 60, 65, 69, 72, 77}, all, 0); std::printf("  let go:"); o.run(4, true); check(o.high < 960, "the safety valve holds"); check(std::fabs(o.wind.reservoir() - 600) < 60, "and it recovers"); }
+  { Organ o; o.who.automatic = false; o.run(1); check(o.high < 1, "no feet, no wind"); int strokes = 0; double at = 0; for (; strokes < 12 && at == 0; ) { o.who.foot = {strokes % 2 == 0, strokes % 2 == 1}; ++strokes; o.run(1.2); if (o.wind.reservoir() > 880) at = o.t; }
+    std::printf("  by foot, nothing sounding: full after %d strokes\n", strokes); check(strokes >= 3 && strokes <= 6, "about four strokes fill it (a sound reservoir: four or fewer)");
+    o.who.foot = {}; double s = 0; while (o.wind.reservoir() > Wind::kSlack && s < 600) { o.wind.advance(0.01, o.who, 0); s += 0.01; } std::printf("  left alone: slack after %.0f s\n", s); check(s > 90 && s < 400, "it takes minutes to sigh open"); }
+  { Organ o; o.who.direct = true; o.run(1); o.keys({53, 60, 65, 69}, {Set::A, Set::B}, 1); std::printf("  direct wind, aim 600 then 850 then 350:"); o.run(2, true); o.who.aim = 850; o.run(0.5, true); const double up = o.wind.reservoir(); o.who.aim = 350; o.run(1, true); check(up > 760 && o.wind.reservoir() < 430, "without the reservoir the wind follows the feet"); }
+}
+
 int main(int argc, char** argv) {
   const char* c = argc > 1 ? argv[1] : ""; const bool every = !*c;
   if (every || !std::strcmp(c, "bench")) bench();
   if (every || !std::strcmp(c, "solver")) solver();
   if (every || !std::strcmp(c, "scale")) scale(argc > 2);
   if (every || !std::strcmp(c, "fan")) fan();
+  if (every || !std::strcmp(c, "wind")) windTest();
   if (every || !std::strcmp(c, "speed")) { std::puts("Speed at 48 kHz, 4x:"); speed(); }
   if (!std::strcmp(c, "tune") && argc > 2) tune(argv[2]);
   std::printf(failures ? "%d FAILED\n" : "all passed\n", failures); return failures != 0;

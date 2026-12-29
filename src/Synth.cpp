@@ -8,6 +8,7 @@
 #include <cmath>
 
 #include "Fan.h"
+#include "Wind.h"
 #include "reed/ReedBank.h"
 #include "reed/Scale.h"
 #include "reed/Tuning.h"
@@ -41,12 +42,16 @@ struct KeyVoice : Voice {
 
 struct ReedOrgan : Synth {
   std::array<Param, kStops> stops;
-  Param wind, swell, touch, uneven, room, fanStop, fanDepth, fanBeats;
+  Param wind, swell, touch, uneven, room, fanStop, fanDepth, fanBeats, pumping, direct;
   MessageId fanSpeed;   // to the page: pulses a second, when it changes
+  MessageId treadle[2];   // from the page: 1 as a foot goes down, 0 as it lifts
+  ModSource gauge, footSource[2];   // meters for the page
 
   void defineParams(ParamBuilder& b) override {
     for (int i = 0; i < kStops; ++i) stops[std::size_t(i)] = b.add(kStop[i].id).name(kStop[i].name).range(0, 1).def(kStop[i].def).group("Stops");
-    wind = b.add("wind.pressure").name("Wind").range(300, 900).def(kNormalWind).unit("Pa").smoothing(60).group("Wind").cc(1);
+    wind = b.add("wind.pressure").name("Wind").range(300, 900).def(kNormalWind).unit("Pa").group("Wind").cc(1);   // what the player holds it at
+    pumping = b.add("wind.auto").name("Automatic Pumping").toggle().def(1).group("Wind");
+    direct = b.add("wind.direct").name("Direct Wind").toggle().def(0).group("Wind");
     swell = b.add("swell").name("Knee Swell").range(0, 1).def(0.6).smoothing(30).group("Wind").cc(11).cc(4);
     touch = b.add("key.touch").name("Touch").range(0, 1).def(0.3).group("Action");
     uneven = b.add("reeds.uneven").name("Unevenness").range(0, 1).def(0.4).group("Action");
@@ -55,7 +60,15 @@ struct ReedOrgan : Synth {
     fanBeats = b.add("fan.beats").name("Beats").range(2.5, 8).def(5.25).unit("Hz").group("Vox Humana");
     room = b.add("room.mix").name("Room").range(0, 1).def(0.2).group("Room");
   }
-  void defineMessages(MessageBuilder& b) override { fanSpeed = b.add("fan.speed"); }
+  void defineMessages(MessageBuilder& b) override { fanSpeed = b.add("fan.speed"); treadle[0] = b.add("treadle.left"); treadle[1] = b.add("treadle.right"); }
+  void defineModSources(ModSourceBuilder& b) override {
+    gauge = b.add("wind.now").name("Wind");   // 0-1 for 0-1000 Pa
+    footSource[0] = b.add("foot.left").name("Left Treadle"); footSource[1] = b.add("foot.right").name("Right Treadle");
+  }
+  void processEvents(EventContext& ctx) override {
+    for (auto& m : ctx.messages()) for (std::size_t f = 0; f < 2; ++f) if (m.is(treadle[f])) pageFoot[f] = m.value() > 0.5f;
+    for (auto& e : ctx.in()) ctx.out(e);
+  }
   std::unique_ptr<Voice> makeVoice() override { return std::make_unique<KeyVoice>(*this); }
 
   struct Key { bool down = false; float gain = 1, seconds = 0.006f; double hz = 0; };
@@ -69,6 +82,8 @@ struct ReedOrgan : Synth {
   dsp::OnePole rumble[2];
   dsp::Reverb reverb;
   dsp::FxSwitch roomFx;
+  Wind bellows;
+  std::array<bool, 2> pageFoot{}, pedalFoot{};
   Fan fan;
   std::array<float, reed::kMaxBuses> cover{};
   dsp::OnePole behind[reed::kMaxBuses];   // what gets round the paddle: mostly lows
@@ -95,6 +110,7 @@ struct ReedOrgan : Synth {
       dsp::panGains((b - 1.5f) * 0.3f, panL[std::size_t(b)], panR[std::size_t(b)]);   // the keyboard's width
     }
     static_assert(Fan::kZones == reed::kMaxBuses);
+    bellows.prepare(1.0 / (info.sampleRate * os)); pageFoot = {}; pedalFoot = {};
     fan.reset(); cover.fill(0); toldBeats = 0;
     for (auto& f : behind) { f.prepare(static_cast<float>(info.sampleRate)); f.set(900); }
     for (int c = 0; c < 2; ++c) { lid[c].prepare(static_cast<float>(info.sampleRate)); lid[c].setMode(dsp::Svf::Mode::LowPass); rumble[c].prepare(static_cast<float>(info.sampleRate)); rumble[c].set(25); }
@@ -128,6 +144,8 @@ struct ReedOrgan : Synth {
     for (auto& e : ctx.events()) {
       if (e.isCC(120)) { bank.silence(); opening.fill(0); for (auto& k : keys) k.down = false; }
       else if (e.isCC(123)) { for (int k = reed::kLowKey; k <= reed::kHighKey; ++k) { keys[std::size_t(k)].down = false; setKey(k, kRelease); } }
+      else if (e.isCC(64)) pedalFoot[1] = e.value >= 0.5f;   // an organ has no sustain: its pedals are treadles
+      else if (e.isCC(67)) pedalFoot[0] = e.value >= 0.5f;
       else if (e.isNoteOn()) {   // a fast key opens the pallet faster; nothing else about the touch matters
         Key& k = keys[std::size_t(e.note)]; k.down = true; k.gain = e.gain; k.seconds = dsp::lerp(0.012f, dsp::lerp(0.045f, 0.004f, e.vel), tch);
         if (k.hz > 0 && e.note >= reed::kLowKey && e.note <= reed::kHighKey) tuneKey(e.note, unevenness);
@@ -136,20 +154,25 @@ struct ReedOrgan : Synth {
     }
     for (int k = reed::kLowKey; k <= reed::kHighKey; ++k) if (keys[std::size_t(k)].down) { tuneKey(k, unevenness); if (moved) setKey(k, 0.05f); }
 
-    const Ramp pressure = ctx.ramp(wind); const Ramp lidOpen = ctx.ramp(swell);
+    const Ramp lidOpen = ctx.ramp(swell);
     float air[reed::kMaxBuses][8], revL[kControlBlock], revR[kControlBlock], wetL[kControlBlock], wetR[kControlBlock];
     const float open = ctx.get(swell);
     for (auto& f : lid) f.set(1300.f * std::pow(7.f, open), 0.05f);   // provisional: stage 5 models the lid and case
-    // The fan turns whether or not a key is down.
-    const float drawnFan = ctx.get(fanStop), depth = ctx.get(fanDepth);
-    fan.advance(n / ctx.sampleRate(), drawnFan < 0.02f ? 0 : drawnFan, ctx.get(wind), ctx.get(fanBeats));
+    // Tread, then let the fan have its share. It turns whether or not a key is down.
+    const float drawnFan = ctx.get(fanStop) < 0.02f ? 0 : ctx.get(fanStop), depth = ctx.get(fanDepth); const double dt = n / ctx.sampleRate();
+    Wind::Player who; who.automatic = ctx.on(pumping); who.direct = ctx.on(direct); who.aim = ctx.get(wind);
+    for (std::size_t f = 0; f < 2; ++f) who.foot[f] = pageFoot[f] || pedalFoot[f];
+    bellows.advance(dt, who, 400 * drawnFan * std::sqrt(bellows.reservoir() / kNormalWind));
+    ctx.setSource(gauge, static_cast<float>(std::min(1.0, bellows.reservoir() / 1000)));
+    for (std::size_t f = 0; f < 2; ++f) ctx.setSource(footSource[f], static_cast<float>(bellows.foot(int(f))));
+    fan.advance(dt, drawnFan, bellows.reservoir(), ctx.get(fanBeats));
     std::array<float, reed::kMaxBuses> coverStep{};
     for (std::size_t b = 0; b < cover.size(); ++b) coverStep[b] = (depth * fan.cover(int(b)) - cover[b]) / static_cast<float>(n);
     const float beats = static_cast<float>(fan.beats());
     if (std::fabs(beats - toldBeats) > 0.1f || (beats == 0) != (toldBeats == 0)) { ctx.post(fanSpeed, {beats}); toldBeats = beats; }
 
     for (int i = 0; i < n; ++i) {
-      const float p = pressure.at(i); bank.tick([p](float) { return p; }, air);
+      bank.tick([this](float flow) { return bellows.step(flow); }, air);
       float l = 0, r = 0;
       for (std::size_t b = 0; b < reed::kMaxBuses; ++b) { float x = down[b].process(air[b], diffScale);
         cover[b] += coverStep[b]; const float low = behind[b].lowpass(x), c = 0.9f * cover[b];

@@ -1,0 +1,75 @@
+// The wind: two feeders under the feet, a sprung reservoir, and the chest the reeds
+// draw from (docs/MODEL.md, "The wind"). Pressures are how far below the room's, Pa;
+// air in mL, flows in mL/s.
+#pragma once
+#include <algorithm>
+#include <array>
+#include <cmath>
+
+class Wind {
+ public:
+  static constexpr double kSlack = 250;     // Pa: below this the reservoir hangs open and stores nothing
+  static constexpr double kRelief = 930;    // its safety valve starts to open
+  static constexpr double kRoom = 34;       // mL a Pa: 24 litres over the spring's range
+  static constexpr double kDirectRoom = 3;  // the same without the reservoir: trunk, chest and slack cloth
+  static constexpr double kStroke = 6000;   // mL a foot moves in a full stroke: a sound reservoir takes four
+  static constexpr double kDownSeconds = 0.75, kUpSeconds = 0.35;
+
+  struct Player { bool automatic = true, direct = false; double aim = 600; std::array<bool, 2> foot{}; };
+
+  void prepare(double stepSeconds) { dt_ = stepSeconds; ready_ = false; }
+
+  // Once a block: the feet, the leaks and the reservoir. drawn: what else takes wind (the fan).
+  void advance(double dt, const Player& who, double drawn) {
+    if (!ready_) { ready_ = true; store_ = chest_ = who.automatic ? who.aim : 0; through_ = 0; load_ = 0; beat_ = 0; foot_ = {}; took_ = 0; steps_ = 0; }
+    const double load = (steps_ ? took_ / steps_ : 0) + drawn; took_ = 0; steps_ = 0;
+    const double strength = std::max(0.0, 1 - store_ / 1500);   // the stronger the wind, the harder the treadle pushes back
+    double pump = 0;
+    for (std::size_t f = 0; f < 2; ++f) {   // your feet: down draws air, a spring brings it back
+      double go = who.foot[f] ? (foot_[f] < 1 ? strength / kDownSeconds : 0) : -1 / kUpSeconds;
+      const double was = foot_[f]; foot_[f] = std::clamp(foot_[f] + go * dt, 0.0, 1.0);
+      pump += std::max(0.0, foot_[f] - was) / dt * kStroke;
+    }
+    if (who.automatic) {
+      // A player who hears the wind sag and treads harder, a moment late, one foot after the other.
+      load_ += (load - load_) * std::min(1.0, dt / (who.direct ? 0.08 : 0.45));
+      const double room = who.direct ? kDirectRoom : kRoom, haste = who.direct ? 0.10 : 1.4;
+      const double want = std::clamp(load_ + leak() + (who.aim - store_) * room / haste, 0.0, 9000 * strength / 0.6);
+      const double rate = std::clamp(1.1 + want / 4500, 1.1, 2.6);   // footfalls a second
+      if (want > 60 || beat_ > 0) beat_ += dt * rate;
+      if (beat_ >= 2) beat_ -= 2;
+      const double press = std::sin(kPi * (beat_ - std::floor(beat_)));   // within one footfall
+      const double lump = who.direct ? 0.12 : 0.7;   // with nothing to smooth it, a player keeps both feet moving
+      pump += want * (1 - lump + lump * kPi / 2 * press);
+      depth_ += (std::min(1.0, 0.25 + want / 7000) - depth_) * std::min(1.0, 3 * dt);
+      const std::size_t f = beat_ >= 1 ? 1 : 0; const bool resting = want < 60;
+      auto_[f] = resting ? 0 : depth_ * press; auto_[1 - f] *= std::max(0.0, 1 - 8 * dt);
+    } else auto_ = {};
+    const double relief = std::max(0.0, store_ - kRelief) * 300;
+    const double room = who.direct || store_ < kSlack ? kDirectRoom : kRoom;
+    // Load and leaks fall as the wind does, so take them at the new pressure.
+    const double out = (load + leak()) / std::max(store_, 20.0);
+    store_ = std::max(0.0, (store_ + dt * (pump - relief) / room) / (1 + dt * out / room));
+  }
+
+  // Once a step, before the reeds: their total flow in, the chest's pressure out. The trunk
+  // from the reservoir has inertia and some drag; the chest has spring.
+  float step(float flow) {
+    took_ += flow; ++steps_;
+    through_ += dt_ / kTrunk * (store_ - chest_ - kDrag * through_);
+    chest_ += dt_ / kChest * (through_ - flow);
+    return static_cast<float>(std::max(0.0, chest_));
+  }
+
+  double reservoir() const { return store_; }
+  double foot(int f) const { return std::max(foot_[std::size_t(f)], auto_[std::size_t(f)]); }
+
+ private:
+  static constexpr double kPi = 3.14159265358979323846;
+  static constexpr double kTrunk = 39e-6;    // Pa s2/mL: 5 cm of 15 cm2 opening
+  static constexpr double kChest = 0.106;    // mL/Pa: 15 litres of air
+  static constexpr double kDrag = 0.013;     // Pa s/mL: 65 Pa lost at full organ
+  double leak() const { return 130 * std::sqrt(std::max(0.0, store_) / 600); }   // a full reservoir sighs open in about three minutes
+  double dt_ = 1 / 192000.0, store_ = 0, chest_ = 0, through_ = 0, took_ = 0, load_ = 0, beat_ = 0, depth_ = 0; long steps_ = 0;
+  std::array<double, 2> foot_{}, auto_{}; bool ready_ = false;
+};
