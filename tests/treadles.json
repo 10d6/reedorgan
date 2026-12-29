@@ -1,7 +1,8 @@
 {
   "patch": "parlor",
   "params": {
-    "wind.auto": 0
+    "wind.auto": 0,
+    "wind.tread": 80
   },
   "length": 30,
   "events": [
