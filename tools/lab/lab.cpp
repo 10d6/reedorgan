@@ -1,0 +1,89 @@
+// Stage 1's checks and tables. Run with no arguments for everything (CTest does).
+//   reed_lab bench            the published reed: pitch, slope, attack, second puff, threshold
+//   reed_lab solver           the bank against Runge-Kutta
+//   reed_lab scale [all]      every reed at 400, 600 and 900 Pa
+//   reed_lab tune <file.h>    each reed's tuning correction (writes src/reed/Tuning.h)
+#include <chrono>
+#include <cstdio>
+#include <cstring>
+#include <thread>
+#include <vector>
+#include "../../src/reed/ReedBank.h"
+#include "../../src/reed/Scale.h"
+#include "Reference.h"
+using namespace reed;
+
+static int failures = 0;
+static void check(bool ok, const char* what) { if (!ok) { ++failures; std::printf("  FAIL: %s\n", what); } }
+static ReedSpec published() { ReedSpec r; return r; }   // Adachi et al.'s accordion reed, closer fit (KB §12)
+
+static void bench() {
+  std::puts("Published reed (267.6 Hz, 2 mm plate):");
+  ReedSpec exact = published(); exact.clearance = 0.14e-3; exact.plate = 1; exact.jetPlate = 0; exact.drag = 0; exact.Kp = 35; exact.hole = 14.8e-3 * 14.6e-3;
+  Blow b; b.p = 1000; b.seconds = 4; const Tone a = measure(exact, rk4(exact, b, 500e3, 5));
+  std::printf("  as published: %.2f Hz (paper 265.1)\n", a.f); check(std::fabs(a.f - 265.16) < 0.05, "published model's pitch");
+  ReedSpec r = published(); r.Kp = 35; r.hole = exact.hole; b.seconds = 2;
+  auto at = [&](double p) { Blow q = b; q.p = p; return measure(r, step(r, q, 192e3)); };
+  const Tone t = at(1000), lo = at(400); const double slope = (t.f - lo.f) / 0.6, cycles = t.attack * t.f;
+  std::printf("  ours: attack %.0f cycles (measured 26-40), slope %.2f Hz/kPa (-2.5), second puff %.2f (0.3-0.4), swing %.1f %% of length\n", cycles, slope, t.puff, 100 * t.swing / r.L);
+  check(cycles >= 24 && cycles <= 40, "attack"); check(slope < -2 && slope > -3.1, "pitch slope");
+  for (double p : {50., 100., 150., 200., 3500.}) { const Tone s = at(p); std::printf("  %4.0f Pa: %s, %.0f ms, swing %.2f mm\n", p, s.sounds ? "sounds" : "silent", s.attack * 1e3, s.swing * 1e3); if (p == 3500) check(s.sounds, "sounds at 3.5 kPa"); }
+}
+
+static Trace viaBank(const ReedSpec& r, const Blow& b, double base, int os) {
+  ReedBank k; k.prepare({r}, {0}, base, os); k.setOpening(0, 1, b.open); Trace t; t.fs = base * os; float air[kMaxBuses][8];
+  double x = r.set; for (long i = 0; i < std::lround(b.seconds * base); ++i) k.tick([&](float) { const double n = k.tip(0) * 1e-3; t.x.push_back(n); t.v.push_back((n - x) * t.fs); x = n; t.U.push_back(k.flow(0) * 1e-6); return float(b.p); }, air);
+  return t;
+}
+static void solver() {
+  std::puts("Bank (float, 4x) against Runge-Kutta (double, 768 kHz), 600 Pa:");
+  // Reads inside a tick see the last stored step, so tip and flow are per output sample here.
+  for (int m : {17, 29, 41, 60, 77, 89, 101}) { const double f = 440 * std::exp2((m - 69) / 12.0); const ReedSpec r = reedFor(m < 29 ? Set::Sub : m > 89 ? Set::C : Set::A, f); Blow b; b.seconds = std::max(1.0, 60 / f);
+    const Tone a = measure(r, rk4(r, b, 768e3, 4)), c = measure(r, viaBank(r, b, 48000, 4));
+    const double dc = 1200 * std::log2(c.f / a.f), dl = c.level - a.level, dh = 20 * std::log10((c.h[2] / c.h[1]) / (a.h[2] / a.h[1]));
+    std::printf("  m%-3d %8.2f Hz: %+.3f cents, level %+.2f dB, 2nd harmonic %+.2f dB, attack %3.0f / %3.0f ms\n", m, a.f, dc, dl, dh, c.attack * 1e3, a.attack * 1e3);
+    check(a.sounds && c.sounds && std::fabs(dc) < 0.5 && std::fabs(dl) < 0.5, "bank matches the reference"); }
+}
+
+struct Row { Tone t[3]; }; static const double kWinds[3] = {400, 600, 900};
+static double rateFor(double f) { return f > 900 ? 192e3 : f > 200 ? 96e3 : 48e3; }
+template <class F> static void parallel(int n, F f) { const int c = std::max(1u, std::thread::hardware_concurrency()); std::vector<std::thread> t; for (int k = 0; k < c; ++k) t.emplace_back([=] { for (int i = k; i < n; i += c) f(i); }); for (auto& x : t) x.join(); }
+
+static void scale(bool all) {
+  std::vector<Row> rows(kReeds); std::vector<std::pair<Set, int>> who;
+  for (int s = 0; s < kSets; ++s) for (int k = kSetInfo[s].lo; k <= kSetInfo[s].hi; ++k) who.push_back({Set(s), k});
+  parallel(kReeds, [&](int i) { const double f = soundingHz(who[i].first, 440 * std::exp2((who[i].second - 69) / 12.0)); const ReedSpec r = reedFor(who[i].first, f);
+    for (int p = 0; p < 3; ++p) { Blow b; b.p = kWinds[p]; b.seconds = std::max(0.8, std::min(4.0, 90 / f)); rows[i].t[p] = measure(r, step(r, b, rateFor(f))); } });
+  std::puts("Every reed at 400 / 600 / 900 Pa (cents from the tongue's own pitch, attack ms, swing % of length, level dB, brightness):");
+  int silent = 0; for (int i = 0; i < kReeds; ++i) { bool ok = true; for (auto& t : rows[i].t) ok = ok && t.sounds; silent += !ok;
+    const double f = soundingHz(who[i].first, 440 * std::exp2((who[i].second - 69) / 12.0)); const ReedSpec r = reedFor(who[i].first, f);
+    if (!ok || all || (who[i].second - 29) % 12 == 0) { std::printf("  %-22s key %d %7.1f Hz |", kSetInfo[int(who[i].first)].name, who[i].second, f); for (auto& t : rows[i].t) if (t.sounds) std::printf(" %+6.1fc %4.0fms %4.1f%% %6.1fdB %.2f |", t.cents, t.attack * 1e3, 100 * t.swing / r.L, t.level, t.bright); else std::printf(" silent |"); std::puts(""); } }
+  std::printf("  %d of %d reeds speak at all three\n", kReeds - silent, kReeds); check(silent == 0, "every reed speaks");
+}
+
+static void tune(const char* path) {
+  std::vector<double> c(kReeds); std::vector<std::pair<Set, int>> who; for (int s = 0; s < kSets; ++s) for (int k = kSetInfo[s].lo; k <= kSetInfo[s].hi; ++k) who.push_back({Set(s), k});
+  parallel(kReeds, [&](int i) { const double f = soundingHz(who[i].first, 440 * std::exp2((who[i].second - 69) / 12.0)); ReedSpec r = reedFor(who[i].first, f); double cents = 0;
+    for (int n = 0; n < 5; ++n) { r.f1 = f * std::exp2(cents / 1200); Blow b; b.seconds = std::max(1.0, 120 / f); const Tone t = measure(r, step(r, b, rateFor(f))); if (!t.sounds) break; cents -= 1200 * std::log2(t.f / f); } c[i] = cents; });
+  std::FILE* o = std::fopen(path, "w"); if (!o) { ++failures; return; }
+  std::fputs("// Generated by `reed_lab tune`: how many cents sharp each tongue is filed so that it\n// sounds in tune at 600 Pa. Order: Scale.h's reedAt(). Regenerate after changing the reeds.\n#pragma once\nnamespace reed {\nconstexpr float kFiled[226] = {", o);
+  for (int i = 0; i < kReeds; ++i) std::fprintf(o, "%s%.2ff", i % 12 ? ", " : i ? ",\n    " : "\n    ", c[i]);
+  std::fputs("};\n}  // namespace reed\n", o); std::fclose(o); std::printf("wrote %s\n", path);
+}
+
+static void speed() {
+  std::vector<ReedSpec> v; for (int s = 0; s < kSets; ++s) for (int k = kSetInfo[s].lo; k <= kSetInfo[s].hi; ++k) v.push_back(reedFor(Set(s), soundingHz(Set(s), 440 * std::exp2((k - 69) / 12.0))));
+  for (int n : {24, 90, 226}) { ReedBank b; b.prepare(v, std::vector<int>(v.size(), 0), 48000, 4); for (int i = 0; i < n; ++i) b.setOpening(i, 1, 0.005); float air[kMaxBuses][8]; Decimator d; d.prepare(4); float a = 0;
+    const auto t = std::chrono::steady_clock::now(); for (int i = 0; i < 48000; ++i) { b.tick([](float) { return 600.f; }, air); a += d.process(air[0], 1); }
+    std::printf("  %3d reeds: %.1f %% of a core%s\n", n, 100 * std::chrono::duration<double>(std::chrono::steady_clock::now() - t).count(), std::isfinite(a) ? "" : " NOT FINITE"); check(std::isfinite(a), "finite"); }
+}
+
+int main(int argc, char** argv) {
+  const char* c = argc > 1 ? argv[1] : ""; const bool every = !*c;
+  if (every || !std::strcmp(c, "bench")) bench();
+  if (every || !std::strcmp(c, "solver")) solver();
+  if (every || !std::strcmp(c, "scale")) scale(argc > 2);
+  if (every || !std::strcmp(c, "speed")) { std::puts("Speed at 48 kHz, 4x:"); speed(); }
+  if (!std::strcmp(c, "tune") && argc > 2) tune(argv[2]);
+  std::printf(failures ? "%d FAILED\n" : "all passed\n", failures); return failures != 0;
+}

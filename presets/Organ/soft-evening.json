@@ -1,0 +1,14 @@
+{
+  "synthkit": 1,
+  "synth": "reed-organ",
+  "patchVersion": 1,
+  "name": "Soft Evening",
+  "params": {
+    "stop.melodia": 0,
+    "stop.dolce": 1,
+    "stop.diapason": 0,
+    "stop.dulciana": 1,
+    "swell": 0.35,
+    "wind.pressure": 450
+  }
+}

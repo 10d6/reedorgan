@@ -1,54 +1,148 @@
-// Reed Organ. Start here: everything a synth can do is in synthkit/API.md.
-// This starter is one oscillator into a filter, with the kit's amp envelope,
-// LFO, mod matrix and voice modes.
+// Reed Organ: an American parlour organ, every reed simulated (docs/MODEL.md).
+//
+// The reeds share the wind, so they sound in processGlobal; voices only track
+// keys and carry each key's pitch (scale, bend, master tune) to them.
 #include <synthkit/synth.h>
+
+#include <array>
+#include <cmath>
+
+#include "reed/ReedBank.h"
+#include "reed/Scale.h"
+#include "reed/Tuning.h"
 
 using namespace sk;
 
+namespace {
+constexpr double kNormalWind = 600;      // Pa: what the tuning table is for
+constexpr float kLevel = 1.1e-7f;        // flow's rate of change (mL/s per s) -> output
+constexpr float kRelease = 0.02f;         // a let-go pallet's whole travel, s
+constexpr int kStops = 8;
+struct Stop { const char *id, *name; reed::Set set; bool treble; float def; };
+constexpr Stop kStop[kStops] = {
+    {"stop.subbass", "Sub-Bass 16'", reed::Set::Sub, false, 0}, {"stop.melodia", "Melodia 8'", reed::Set::A, false, 1},
+    {"stop.dolce", "Dolce 8'", reed::Set::B, false, 0},         {"stop.viola", "Viola 4'", reed::Set::C, false, 0},
+    {"stop.diapason", "Diapason 8'", reed::Set::A, true, 1},    {"stop.dulciana", "Dulciana 8'", reed::Set::B, true, 0},
+    {"stop.flute", "Flute 4'", reed::Set::C, true, 0},          {"stop.vox", "Vox Jubilante 8'", reed::Set::D, true, 0}};
+}  // namespace
+
 struct ReedOrgan;
 
-struct ReedOrganVoice : Voice {
-  explicit ReedOrganVoice(ReedOrgan& s) : synth(s) {}
-
-  void prepare(const PrepareInfo& info) override {
-    osc.prepare(static_cast<float>(info.sampleRate));
-    filter.prepare(static_cast<float>(info.sampleRate));
-  }
-  void start(const NoteOn& n, const StartInfo& s) override;
+struct KeyVoice : Voice {
+  explicit KeyVoice(ReedOrgan& s) : synth(s) {}
+  void start(const NoteOn&, const StartInfo&) override { up = false; }
+  void release() override { up = true; }
   void render(VoiceContext& ctx, Buffer& out) override;
-
+  bool active() const override { return !up; }
   ReedOrgan& synth;
-  dsp::Osc osc;
-  dsp::Svf filter;
+  bool up = true;
 };
 
 struct ReedOrgan : Synth {
-  Param wave, cutoff, reso;
+  std::array<Param, kStops> stops;
+  Param wind, swell, touch, uneven, room;
 
   void defineParams(ParamBuilder& b) override {
-    wave = b.add("osc.wave").name("Wave").choices({"Saw", "Square", "Triangle", "Sine"}).group("Oscillator");
-    cutoff = b.add("filter.cutoff").name("Cutoff").range(20, 20000).log().def(3000).unit("Hz").modulatable().group("Filter")
-              .cc(74);   // a keyboard's brightness knob moves it (API.md §3)
-    reso = b.add("filter.reso").name("Resonance").range(0, 1).def(0.2).modulatable().group("Filter");
+    for (int i = 0; i < kStops; ++i) stops[std::size_t(i)] = b.add(kStop[i].id).name(kStop[i].name).range(0, 1).def(kStop[i].def).group("Stops");
+    wind = b.add("wind.pressure").name("Wind").range(300, 900).def(kNormalWind).unit("Pa").smoothing(60).group("Wind").cc(1);
+    swell = b.add("swell").name("Knee Swell").range(0, 1).def(0.6).smoothing(30).group("Wind").cc(11).cc(4);
+    touch = b.add("key.touch").name("Touch").range(0, 1).def(0.3).group("Action");
+    uneven = b.add("reeds.uneven").name("Unevenness").range(0, 1).def(0.4).group("Action");
+    room = b.add("room.mix").name("Room").range(0, 1).def(0.2).group("Room");
+  }
+  std::unique_ptr<Voice> makeVoice() override { return std::make_unique<KeyVoice>(*this); }
+
+  struct Key { bool down = false; float gain = 1, seconds = 0.006f; double hz = 0; };
+  std::array<Key, 128> keys;
+  std::array<float, reed::kReeds> strayCents{}, strayLevel{}, opening{};
+  std::array<float, kStops> drawn{};
+  reed::ReedBank bank;
+  std::array<reed::Decimator, reed::kMaxBuses> down;
+  std::array<float, reed::kMaxBuses> panL{}, panR{};
+  dsp::Svf lid[2];
+  dsp::OnePole rumble[2];
+  dsp::Reverb reverb;
+  dsp::FxSwitch roomFx;
+  float diffScale = 1;
+  int os = 4;
+
+  void prepare(const PrepareInfo& info) override {
+    os = info.sampleRate > 50000 ? 2 : 4;
+    std::vector<reed::ReedSpec> specs; std::vector<int> buses;
+    dsp::Rng rng(1886);   // this organ's own small faults, the same every time
+    for (int s = 0; s < reed::kSets; ++s)
+      for (int k = reed::kSetInfo[s].lo; k <= reed::kSetInfo[s].hi; ++k) {
+        const std::size_t i = specs.size();
+        specs.push_back(reed::reedFor(reed::Set(s), reed::soundingHz(reed::Set(s), 440 * std::exp2((k - 69) / 12.0))));
+        buses.push_back(std::min(3, (k - reed::kLowKey) * 4 / 61));
+        strayCents[i] = 6.f * static_cast<float>(rng.normal());   // a real harmonium's notes: 3 cents rms (calibration/)
+        strayLevel[i] = 2.f * static_cast<float>(rng.normal());
+      }
+    bank.prepare(specs, buses, info.sampleRate, os);
+    diffScale = kLevel * static_cast<float>(info.sampleRate) * static_cast<float>(os);
+    for (int b = 0; b < reed::kMaxBuses; ++b) {
+      down[std::size_t(b)].prepare(os);
+      dsp::panGains((b - 1.5f) * 0.3f, panL[std::size_t(b)], panR[std::size_t(b)]);   // the keyboard's width
+    }
+    for (int c = 0; c < 2; ++c) { lid[c].prepare(static_cast<float>(info.sampleRate)); lid[c].setMode(dsp::Svf::Mode::LowPass); rumble[c].prepare(static_cast<float>(info.sampleRate)); rumble[c].set(25); }
+    reverb.prepare(info.sampleRate); roomFx.prepare(static_cast<float>(info.sampleRate));
+    keys.fill(Key{}); opening.fill(0); drawn.fill(0);
   }
 
-  std::unique_ptr<Voice> makeVoice() override { return std::make_unique<ReedOrganVoice>(*this); }
+  // Sends every reed of a key its opening: the pallet, times its stop's mute.
+  void setKey(int note, float seconds) {
+    if (note < reed::kLowKey || note > reed::kHighKey) return;
+    const Key& k = keys[std::size_t(note)];
+    for (int s = 0; s < kStops; ++s) {
+      if (kStop[s].treble != (note >= reed::kSplit) || !reed::hasReed(kStop[s].set, note)) continue;
+      const int i = reed::reedAt(kStop[s].set, note); const float want = k.down ? drawn[std::size_t(s)] : 0.f;
+      if (want != opening[std::size_t(i)]) { opening[std::size_t(i)] = want; bank.setOpening(i, want, seconds); }
+    }
+  }
+  void tuneKey(int note, float unevenness) {
+    const Key& k = keys[std::size_t(note)];
+    for (int s = 0; s < reed::kSets; ++s) if (reed::hasReed(reed::Set(s), note)) {
+      const int i = reed::reedAt(reed::Set(s), note);
+      bank.setFrequency(i, reed::soundingHz(reed::Set(s), k.hz) * std::exp2((reed::kFiled[i] + unevenness * strayCents[std::size_t(i)]) / 1200.0));
+      bank.setLevel(i, k.gain * dsp::dbToGain(unevenness * strayLevel[std::size_t(i)]));
+    }
+  }
+
+  void processGlobal(GlobalContext& ctx, Buffer& io) override {
+    const int n = io.frames; const float unevenness = ctx.get(uneven), tch = ctx.get(touch);
+    bool moved = false;
+    for (int s = 0; s < kStops; ++s) { float v = ctx.get(stops[std::size_t(s)]); if (v < 0.02f) v = 0; if (v != drawn[std::size_t(s)]) { drawn[std::size_t(s)] = v; moved = true; } }
+    for (auto& e : ctx.events()) {
+      if (e.isCC(120)) { bank.silence(); opening.fill(0); for (auto& k : keys) k.down = false; }
+      else if (e.isCC(123)) { for (int k = reed::kLowKey; k <= reed::kHighKey; ++k) { keys[std::size_t(k)].down = false; setKey(k, kRelease); } }
+      else if (e.isNoteOn()) {   // a fast key opens the pallet faster; nothing else about the touch matters
+        Key& k = keys[std::size_t(e.note)]; k.down = true; k.gain = e.gain; k.seconds = dsp::lerp(0.012f, dsp::lerp(0.045f, 0.004f, e.vel), tch);
+        if (k.hz > 0 && e.note >= reed::kLowKey && e.note <= reed::kHighKey) tuneKey(e.note, unevenness);
+        setKey(e.note, k.seconds);
+      } else if (e.isNoteOff()) { keys[std::size_t(e.note)].down = false; setKey(e.note, kRelease); }
+    }
+    for (int k = reed::kLowKey; k <= reed::kHighKey; ++k) if (keys[std::size_t(k)].down) { tuneKey(k, unevenness); if (moved) setKey(k, 0.05f); }
+
+    const Ramp pressure = ctx.ramp(wind); const Ramp lidOpen = ctx.ramp(swell);
+    float air[reed::kMaxBuses][8], revL[kControlBlock], revR[kControlBlock], wetL[kControlBlock], wetR[kControlBlock];
+    const float open = ctx.get(swell);
+    for (auto& f : lid) f.set(1300.f * std::pow(7.f, open), 0.05f);   // provisional: stage 5 models the lid and case
+    for (int i = 0; i < n; ++i) {
+      const float p = pressure.at(i); bank.tick([p](float) { return p; }, air);
+      float l = 0, r = 0;
+      for (std::size_t b = 0; b < reed::kMaxBuses; ++b) { const float x = down[b].process(air[b], diffScale); l += x * panL[b]; r += x * panR[b]; }
+      const float g = 0.45f + 0.55f * lidOpen.at(i);
+      l = lid[0].process(rumble[0].highpass(l)) * g; r = lid[1].process(rumble[1].highpass(r)) * g;
+      io.left[i] += l; io.right[i] += r; revL[i] = l; revR[i] = r;
+    }
+    if (ctx.bus().shared) return;   // in a multi, the shared Room takes the output
+    const float mix = ctx.get(room); roomFx.set(mix > 0.001f && !ctx.fxBypassed());
+    dsp::Reverb::Settings st{}; st.type = 0; st.decay = 1; st.size = 1; st.damping = 55; st.predelayMs = 4; st.earlyDb = 0; st.lowCutHz = 60; st.highCutHz = 9000; st.on = roomFx.active();
+    if (!reverb.process(st, revL, revR, wetL, wetR, n)) { roomFx.skip(n); return; }
+    for (int i = 0; i < n; ++i) { const float w = roomFx.next() * mix * 0.3f; io.left[i] += w * wetL[i]; io.right[i] += w * wetR[i]; }
+  }
 };
 
-void ReedOrganVoice::start(const NoteOn&, const StartInfo& s) {
-  if (!s.sounding) {  // a fresh voice: start clean (a sounding one would click)
-    osc.reset(0);
-    filter.reset();
-  }
-}
-
-void ReedOrganVoice::render(VoiceContext& ctx, Buffer& out) {
-  static constexpr dsp::Osc::Wave waves[] = {dsp::Osc::Wave::Saw, dsp::Osc::Wave::Square, dsp::Osc::Wave::Triangle,
-                                             dsp::Osc::Wave::Sine};
-  osc.setWave(waves[ctx.choice(synth.wave)]);
-  osc.setFreq(static_cast<float>(ctx.pitchHz()));
-  filter.set(ctx.get(synth.cutoff), ctx.get(synth.reso));
-  for (int i = 0; i < out.frames; ++i) out.add(i, 0.3f * filter.process(osc.next()));
-}
+void KeyVoice::render(VoiceContext& ctx, Buffer&) { synth.keys[std::size_t(ctx.key())].hz = ctx.pitchHz(); }
 
 SK_SYNTH(ReedOrgan)

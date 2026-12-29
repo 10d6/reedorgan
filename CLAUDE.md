@@ -5,6 +5,14 @@ The owner plays it and gives feedback; Claude writes the code and opens PRs.
 The owner tests via the PR's GitHub Pages preview, and installs the plugin zips
 from CI at milestones.
 
+`docs/PLAN.md` is the plan (eight stages), `docs/MODEL.md` how the sound is made,
+what each number rests on and what's still wrong. Keep MODEL.md true to the code.
+
+**Changing the reeds** (`src/reed/Scale.h`, `ReedBank.h`, anything in `ReedSpec`):
+run `reed_lab` (every reed must speak at 400, 600 and 900 Pa), then
+`reed_lab tune src/reed/Tuning.h`, rebuild, and `--check`. Measure attacks with
+`calibration/harmonium.py`. Judge clicks on a spectrogram of a release.
+
 ## Ground rules
 
 1. **`synthkit/API.md` is the contract.** Work in this repo needs only that
@@ -56,7 +64,9 @@ cmake -S . -B build -G Ninja && cmake --build build
 ./build/reed_organ_render --check . --out build/renders
 ./build/reed_organ_render tests/chord.json --out x.wav
 ./build/reed_organ_render --params
-python3 synthkit/tools/stress.py build/reed_organ_render 300   # random playing: every note must stop (API.md §10; effects' mix at 0)
+./build/reed_lab                      # benchmarks, solver check, every reed, speed (CTest runs it)
+./build/reed_lab scale all            # every reed, one line each
+python3 synthkit/tools/stress.py build/reed_organ_render 300 room.mix=0   # random playing: every note must stop (API.md §10; effects' mix at 0)
 
 # browser page (API.md §11)
 cmake -S . -B build-web -G Ninja -DCMAKE_TOOLCHAIN_FILE=synthkit/cmake/wasm32-wasi.cmake && cmake --build build-web
