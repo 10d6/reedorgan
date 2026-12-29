@@ -43,13 +43,16 @@ inline ReedSpec reedFor(Set s, double hz) {
   r.plate = 1e-3 * law(-0.0065, 0.0127, -0.2651, -0.2238);
   // What makes one stop differ from another: width, curve and twist (Milne's rules, KB §2.4).
   double width = 0.25, curve = 0.2, twist = 0.3;
+  double cell = 1;   // taller, longer cells for the full-toned stops (KB §2.3)
   switch (s) {
-    case Set::A: break;                                          // full and round
+    case Set::A: cell = 1.1; break;                                          // full and round
     case Set::B: width = 0.17; curve = 0.45; twist = 0.7; break;   // narrow and curved: soft
     case Set::C: width = 0.21; curve = 0.35; twist = 0.5; break;
-    case Set::D: width = 0.16; curve = 0.10; twist = 0.0; break;   // narrow and flat: keen
+    case Set::D: width = 0.16; curve = 0.10; twist = 0.0; cell = 0.85; break;   // narrow and flat: keen
     case Set::Sub: width = 0.25; curve = 0.3; twist = 0.5; break;
   }
+  // As long as a real tongue of this pitch (KB §2.4; r.L is the model's own), its frame, and the open end.
+  r.cellHz = 343 / (4 * (0.040 * std::pow(hz / 130, -0.45) * cell + 0.011));
   r.W = std::min(width * r.L, 12.7e-3);
   r.curve = curve * r.set; r.twist = twist * r.clearance;
   r.M = kBlock * kBrass * r.L * r.W * (hz * r.L * r.L / 565) * load;   // a brass tongue of the thickness that gives hz

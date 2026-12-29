@@ -5,7 +5,7 @@
   "sections": [
     {
       "title": "Bass stops",
-      "info": "Keys up to B3. Click a stop to draw it or push it in, or drag it part way. A half-drawn stop is softer and slightly flat, as on a real organ.",
+      "info": "Keys up to B3. Click a stop to draw it or push it in, or drag it part way. A half-drawn stop is softer and slightly flat, as on a real organ. I Forte props the bass half of the swell open.",
       "controls": [
         {
           "type": "drawknob",
@@ -30,12 +30,18 @@
           "params": [
             "stop.viola"
           ]
+        },
+        {
+          "type": "drawknob",
+          "params": [
+            "stop.forte1"
+          ]
         }
       ]
     },
     {
       "title": "Treble stops",
-      "info": "Keys from C4 up. Vox Jubilante is tuned sharp of the Diapason, so the two beat together.",
+      "info": "Keys from C4 up. Vox Jubilante is tuned sharp of the Diapason, so the two beat together. II Forte props the treble half of the swell open.",
       "controls": [
         {
           "type": "drawknob",
@@ -59,6 +65,12 @@
           "type": "drawknob",
           "params": [
             "stop.vox"
+          ]
+        },
+        {
+          "type": "drawknob",
+          "params": [
+            "stop.forte2"
           ]
         }
       ]
@@ -140,7 +152,7 @@
     },
     {
       "title": "Grand Organ and swell",
-      "info": "Grand Organ brings on every stop at once, however few are drawn: part way, it's a crescendo. The swell opens a lid over the reeds. On a real organ, both are levers for the knees.",
+      "info": "Grand Organ brings on every stop at once, however few are drawn: part way, it's a crescendo. The swell opens the lids over the reeds, for a modest rise in level and brightness; the Forte stops hold them open. On a real organ, both are levers for the knees.",
       "controls": [
         {
           "param": "grand",
@@ -153,7 +165,27 @@
       ]
     },
     {
-      "title": "Action and room",
+      "title": "Noises",
+      "info": "The sounds an organ makes besides its notes. At zero each is off.",
+      "controls": [
+        {
+          "param": "noise.air",
+          "info": "Air rushing through the reeds. The default matches a recorded harmonium: quiet."
+        },
+        {
+          "param": "noise.action",
+          "label": "Keys",
+          "info": "Keys landing, valves closing, stops moving."
+        },
+        {
+          "param": "noise.feet",
+          "label": "Pedals",
+          "info": "The treadles and the air they push. You hear them only while notes sound, or when you tread yourself."
+        }
+      ]
+    },
+    {
+      "title": "Reeds and room",
       "controls": [
         {
           "param": "key.touch",
@@ -162,6 +194,10 @@
         {
           "param": "reeds.uneven",
           "info": "Small differences in tuning and level from reed to reed."
+        },
+        {
+          "param": "case.body",
+          "info": "How much the wooden case rings with the reeds. At zero you hear them bare."
         },
         {
           "param": "room.mix"
@@ -205,6 +241,14 @@
             },
             {
               "param": "stop.vox",
+              "size": "small"
+            },
+            {
+              "param": "stop.forte1",
+              "size": "small"
+            },
+            {
+              "param": "stop.forte2",
               "size": "small"
             },
             {

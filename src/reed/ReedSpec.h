@@ -26,6 +26,7 @@ struct ReedSpec {
   double Kr = 8;            // loss through the gap
   double Kp = 2.6;          // loss through the pallet hole
   double hole = 2.0e-4;     // pallet hole area, m2
+  double cellHz = 0;        // its cell's own resonance, a tube closed at the reed and open at the mouth (0: no cell)
 };
 
 }  // namespace reed

@@ -7,7 +7,9 @@
 #include <array>
 #include <cmath>
 
+#include "Case.h"
 #include "Fan.h"
+#include "Noises.h"
 #include "Wind.h"
 #include "reed/ReedBank.h"
 #include "reed/Scale.h"
@@ -19,6 +21,11 @@ namespace {
 constexpr double kNormalWind = 600;      // Pa: what the tuning table is for
 constexpr float kLevel = 1.1e-7f;        // flow's rate of change (mL/s per s) -> output
 constexpr float kRelease = 0.02f;         // a let-go pallet's whole travel, s
+constexpr float kKnock = 0.02f;           // a key's knock at full level, against full scale
+constexpr float kHiss = 5.0e-4f;         // air: set against a real harmonium (calibration/)
+constexpr float kBody = 3.0f;            // how strongly the case answers at full
+// A noise control: 0 is off, 0.5 as meant, 1 is 12 dB more.
+inline float loud(float v) { return v <= 0 ? 0.f : 4 * v * v; }
 constexpr int kStops = 8;
 struct Stop { const char *id, *name; reed::Set set; bool treble; float def; };
 constexpr Stop kStop[kStops] = {
@@ -42,7 +49,7 @@ struct KeyVoice : Voice {
 
 struct ReedOrgan : Synth {
   std::array<Param, kStops> stops;
-  Param wind, swell, touch, uneven, room, fanStop, fanDepth, fanBeats, pumping, direct, tread, grand, couple[2];
+  Param wind, swell, touch, uneven, room, fanStop, fanDepth, fanBeats, pumping, direct, tread, grand, couple[2], forte[2], body, airNoise, actionNoise, footNoise;
   MessageId treadle[2];   // from the page: 1 as a foot goes down, 0 as it lifts
   ModSource gauge, fanGauge, footSource[2];   // meters for the page
 
@@ -50,6 +57,8 @@ struct ReedOrgan : Synth {
     for (int i = 0; i < kStops; ++i) stops[std::size_t(i)] = b.add(kStop[i].id).name(kStop[i].name).range(0, 1).def(kStop[i].def).group("Stops");
     couple[0] = b.add("couple.bass").name("Bass Coupler").toggle().def(0).group("Couplers");
     couple[1] = b.add("couple.treble").name("Treble Coupler").toggle().def(0).group("Couplers");
+    forte[0] = b.add("stop.forte1").name("I Forte").range(0, 1).def(0).smoothing(60).group("Stops");   // props the bass half of the swell open
+    forte[1] = b.add("stop.forte2").name("II Forte").range(0, 1).def(0).smoothing(60).group("Stops");
     grand = b.add("grand").name("Grand Organ").range(0, 1).def(0).group("Grand Organ and swell").cc(66);   // a middle pedal is the knee
     wind = b.add("wind.pressure").name("Pumping").range(0, 900).def(kNormalWind).unit("Pa").group("Wind").cc(1);   // what the player holds it at
     pumping = b.add("wind.auto").name("Automatic Pumping").toggle().def(1).group("Wind");
@@ -61,6 +70,10 @@ struct ReedOrgan : Synth {
     fanStop = b.add("stop.voxhumana").name("Vox Humana").range(0, 1).def(0).group("Vox Humana").cc(92);   // CC 92 is MIDI's tremolo
     fanDepth = b.add("fan.depth").name("Depth").range(0, 1).def(0.6).smoothing(30).group("Vox Humana");
     fanBeats = b.add("fan.beats").name("Beats").range(2.5, 8).def(5.25).unit("Hz").group("Vox Humana");
+    airNoise = b.add("noise.air").name("Air").range(0, 1).def(0.5).group("Noises");
+    actionNoise = b.add("noise.action").name("Keys and Stops").range(0, 1).def(0.4).group("Noises");
+    footNoise = b.add("noise.feet").name("Pedals").range(0, 1).def(0.3).group("Noises");
+    body = b.add("case.body").name("Case").range(0, 1).def(0.5).smoothing(60).group("Room");
     room = b.add("room.mix").name("Room").range(0, 1).def(0.2).group("Room");
   }
   void defineMessages(MessageBuilder& b) override { treadle[0] = b.add("treadle.left"); treadle[1] = b.add("treadle.right"); }
@@ -85,8 +98,9 @@ struct ReedOrgan : Synth {
   reed::ReedBank bank;
   std::array<reed::Decimator, reed::kMaxBuses> down;
   std::array<float, reed::kMaxBuses> panL{}, panR{};
-  dsp::Svf lid[2];
-  dsp::OnePole rumble[2];
+  Case cabinet;
+  Noises noises;
+  bool settled = false;   // past the first block: a patch loading isn't someone moving stops
   dsp::Reverb reverb;
   dsp::FxSwitch roomFx;
   Wind bellows;
@@ -119,7 +133,8 @@ struct ReedOrgan : Synth {
     bellows.prepare(1.0 / (info.sampleRate * os)); pageFoot = {}; pedalFoot = {};
     fan.reset(); cover.fill(0);
     for (auto& f : behind) { f.prepare(static_cast<float>(info.sampleRate)); f.set(900); }
-    for (int c = 0; c < 2; ++c) { lid[c].prepare(static_cast<float>(info.sampleRate)); lid[c].setMode(dsp::Svf::Mode::LowPass); rumble[c].prepare(static_cast<float>(info.sampleRate)); rumble[c].set(25); }
+    static_assert(Case::kZones == reed::kMaxBuses && Noises::kZones == reed::kMaxBuses);
+    cabinet.prepare(info.sampleRate); noises.prepare(info.sampleRate); settled = false;
     reverb.prepare(info.sampleRate); roomFx.prepare(static_cast<float>(info.sampleRate));
     keys.fill(Key{}); opening.fill(0); drawn.fill(0); coupled = {}; scaled = false;
   }
@@ -137,6 +152,7 @@ struct ReedOrgan : Synth {
     else k.gain = std::max(k.gain, c.gain);
     return k;
   }
+  static int zone(int note) { return std::clamp((note - reed::kLowKey) * 4 / 61, 0, 3); }
   static bool onBoard(int note) { return note >= reed::kLowKey && note <= reed::kHighKey; }
 
   // Sends every reed of a key its opening: the pallet, times its stop's mute.
@@ -160,9 +176,12 @@ struct ReedOrgan : Synth {
 
   void processGlobal(GlobalContext& ctx, Buffer& io) override {
     const int n = io.frames; const float unevenness = ctx.get(uneven), tch = ctx.get(touch);
+    const float knock = kKnock * loud(ctx.get(actionNoise));
     bool moved = false; const float lever = ctx.get(grand);   // lifts every mute, those not already drawn further
     for (std::size_t c = 0; c < 2; ++c) if (const bool on = ctx.on(couple[c]); on != coupled[c]) { coupled[c] = on; moved = true; }
-    for (int s = 0; s < kStops; ++s) { float v = std::max(ctx.get(stops[std::size_t(s)]), lever); if (v < 0.02f) v = 0; if (v != drawn[std::size_t(s)]) { drawn[std::size_t(s)] = v; moved = true; } }
+    for (int s = 0; s < kStops; ++s) { float v = std::max(ctx.get(stops[std::size_t(s)]), lever); if (v < 0.02f) v = 0; if (v != drawn[std::size_t(s)]) {
+      const float was = drawn[std::size_t(s)]; if (settled && (was == 0 || v == 0)) noises.hit(v == 0 ? Noises::StopIn : Noises::StopOut, kStop[s].treble ? 2 : 0, knock * 2, 0);
+      drawn[std::size_t(s)] = v; moved = true; } }
     for (auto& e : ctx.events()) {
       if (e.isCC(120)) { bank.silence(); opening.fill(0); for (auto& k : keys) k.down = false; }
       else if (e.isCC(123)) { for (int k = reed::kLowKey; k <= reed::kHighKey; ++k) keys[std::size_t(k)].down = false; for (int k = reed::kLowKey; k <= reed::kHighKey; ++k) setKey(k, kRelease); }
@@ -171,18 +190,20 @@ struct ReedOrgan : Synth {
       else if (e.isNoteOn()) {   // a fast key opens the pallet faster; nothing else about the touch matters
         Key& k = keys[std::size_t(e.note)]; k.down = true; k.gain = e.gain; k.seconds = dsp::lerp(0.012f, dsp::lerp(0.045f, 0.004f, e.vel), tch);
         if (!onBoard(e.note)) continue;
+        noises.hit(Noises::KeyDown, zone(e.note), knock * e.gain * (0.35f + 0.9f * e.vel), k.seconds * 0.7);
         for (const int note : {int(e.note), partner(e.note)}) if (onBoard(note)) { tuneKey(note, unevenness); setKey(note, k.seconds); }
       } else if (e.isNoteOff()) {
+        if (onBoard(e.note) && keys[std::size_t(e.note)].down) noises.hit(Noises::PalletShut, zone(e.note), knock * keys[std::size_t(e.note)].gain * 0.8f, kRelease * 0.95);
         keys[std::size_t(e.note)].down = false;
         if (onBoard(e.note)) { setKey(e.note, kRelease); setKey(partner(e.note), kRelease); }
       }
     }
     for (int k = reed::kLowKey; k <= reed::kHighKey; ++k) { tuneKey(k, unevenness); if (moved) setKey(k, 0.05f); }
 
-    const Ramp lidOpen = ctx.ramp(swell);
+    settled = true;
     float air[reed::kMaxBuses][8], revL[kControlBlock], revR[kControlBlock], wetL[kControlBlock], wetR[kControlBlock];
     const float open = ctx.get(swell);
-    for (auto& f : lid) f.set(1300.f * std::pow(7.f, open), 0.05f);   // provisional: stage 5 models the lid and case
+    cabinet.set(std::max(open, ctx.get(forte[0])), std::max(open, ctx.get(forte[1])), kBody * ctx.get(body), n);
     // Tread, then let the fan have its share. It turns whether or not a key is down.
     const float drawnFan = ctx.get(fanStop) < 0.02f ? 0 : ctx.get(fanStop), depth = ctx.get(fanDepth); const double dt = n / ctx.sampleRate();
     Wind::Player who; who.automatic = ctx.on(pumping); who.direct = ctx.on(direct); who.aim = ctx.get(wind); who.tread = ctx.get(tread) / 60;
@@ -190,6 +211,9 @@ struct ReedOrgan : Synth {
     bellows.advance(dt, who, 400 * drawnFan * std::sqrt(bellows.reservoir() / kNormalWind));
     ctx.setSource(gauge, static_cast<float>(std::min(1.0, bellows.reservoir() / 1000)));
     for (std::size_t f = 0; f < 2; ++f) ctx.setSource(footSource[f], static_cast<float>(bellows.foot(int(f))));
+    const float feet = kKnock * loud(ctx.get(footNoise));
+    if (const int f = bellows.footfall(); f >= 0) noises.hit(Noises::Foot, f ? 2 : 1, feet * 1.6f * static_cast<float>(bellows.weight()), 0);
+    const float hissing = kHiss * loud(ctx.get(airNoise)), rushing = feet * 0.012f, moving = static_cast<float>(bellows.moving());
     fan.advance(dt, drawnFan, bellows.reservoir(), ctx.get(fanBeats));
     std::array<float, reed::kMaxBuses> coverStep{};
     for (std::size_t b = 0; b < cover.size(); ++b) coverStep[b] = (depth * fan.cover(int(b)) - cover[b]) / static_cast<float>(n);
@@ -197,13 +221,13 @@ struct ReedOrgan : Synth {
 
     for (int i = 0; i < n; ++i) {
       bank.tick([this](float flow) { return bellows.step(flow); }, air);
-      float l = 0, r = 0;
-      for (std::size_t b = 0; b < reed::kMaxBuses; ++b) { float x = down[b].process(air[b], diffScale);
+      float l = 0, r = 0, under[reed::kMaxBuses], beside[reed::kMaxBuses] = {};
+      for (std::size_t b = 0; b < reed::kMaxBuses; ++b) { float x = down[b].process(air[b], diffScale) + hissing * noises.hiss(int(b), air[b][os - 1]);
         cover[b] += coverStep[b]; const float low = behind[b].lowpass(x), c = 0.9f * cover[b];
         x = (x + c * (low - x)) * (1 - 0.4f * c);   // covered, it's duller and a little softer
-        l += x * panL[b]; r += x * panR[b]; }
-      const float g = 0.45f + 0.55f * lidOpen.at(i);
-      l = lid[0].process(rumble[0].highpass(l)) * g; r = lid[1].process(rumble[1].highpass(r)) * g;
+        under[b] = x; }
+      noises.knocks(beside); const float rush = rushing * noises.rush(moving); beside[1] += rush; beside[2] += rush;
+      cabinet.process(under, beside, panL.data(), panR.data(), l, r);
       io.left[i] += l; io.right[i] += r; revL[i] = l; revR[i] = r;
     }
     if (ctx.bus().shared) return;   // in a multi, the shared Room takes the output
