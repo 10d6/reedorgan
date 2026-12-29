@@ -34,6 +34,7 @@ class ReedBank {
       c.jetS = float(2 * kRho / dt_ * r.jetScale * 0.5 / std::sqrt(kPi) * 1e-3); c.jetP = float(2 * kRho / dt_ * r.jetPlate);
       c.loss = float(0.5 * kRho * r.Kr); c.hole = float(0.5 * kRho * r.Kp / (r.hole * r.hole * 1e12));
       c.push = float(0.5 * dt_ * Sr / r.M); c.drag = float(0.5 * kRho * r.drag); c.swept = float(kSwept * Sr * 1e6);
+      if (r.cellHz > 0) { const double g = std::tan(kPi * r.cellHz * dt_), k = 1 / kCellQ; c.cg = float(g); c.cn = float(1 / (1 + g * (g + k))); c.ck = float(k * kCellGain); }
       setFrequency(int(i), r.f1);
     }
   }
@@ -89,7 +90,10 @@ class ReedBank {
         store(l.x, nx); store(l.v, nv); store(l.U, U);
         tot = tot + U;
         // What leaves the cell: the jet less the air the tongue sweeps, which a shut pallet holds in.
-        const F4 q = (U - load(l.sweptNow) * nv) * load(l.heard);
+        F4 q = (U - load(l.sweptNow) * nv) * load(l.heard);
+        // The cell it sits in rings a little at its own pitch.
+        const F4 cg = load(l.cg), cb = load(l.cb), ca = load(l.ca), cv = (ca + cg * (q - cb)) * load(l.cn), cw = cb + cg * cv;
+        store(l.ca, two * cv - ca); store(l.cb, two * cw - cb); q = q + cv * load(l.ck);
         if (l.oneBus) busSum[l.bus[0]] += sum(q);
         else { float t[4]; store(t, q); for (int k = 0; k < 4; ++k) busSum[l.bus[k]] += t[k]; }
       }
@@ -99,18 +103,19 @@ class ReedBank {
   }
 
  private:
+  static constexpr double kCellQ = 3.5, kCellGain = 1.0;   // felt, leather and a wide mouth damp it: 6 dB at its peak
   static constexpr float kShut = 0, kLeak = 0.0005f;   // a shut pallet still counts as this open; nothing is heard through it
-  struct Coefs { float a11 = 0, a12 = 0, a21 = 0, a22 = 0, x0lo = 0, x0hi = 0, per = 1, fit2 = 1, plate = 1, jetS = 0, jetP = 1, loss = 0, hole = 0, push = 0, drag = 0, swept = 0; };
+  struct Coefs { float a11 = 0, a12 = 0, a21 = 0, a22 = 0, x0lo = 0, x0hi = 0, per = 1, fit2 = 1, plate = 1, jetS = 0, jetP = 1, loss = 0, hole = 0, push = 0, drag = 0, swept = 0, cg = 0, cn = 0, ck = 0; };
   struct Reed { ReedSpec spec; Coefs c; double f = 0; float level = 1; int bus = 0, slot = -1; };
   // Four slots. Reeds take one while they sound, the first free: the cost follows what's played.
   struct Lane {
-    float x[4], v[4], U[4], a11[4], a12[4], a21[4], a22[4], x0lo[4], x0hi[4], per[4], fit2[4], plate[4], jetS[4], jetP[4], loss[4], B[4], push[4], drag[4], swept[4], sweptNow[4], level[4], heard[4], hole[4];
+    float x[4], v[4], U[4], a11[4], a12[4], a21[4], a22[4], x0lo[4], x0hi[4], per[4], fit2[4], plate[4], jetS[4], jetP[4], loss[4], B[4], push[4], drag[4], swept[4], sweptNow[4], level[4], heard[4], hole[4], ca[4], cb[4], cg[4], cn[4], ck[4];
     float open[4], rate[4], target[4]; int bus[4], reed[4], still[4]; bool oneBus = true; int reeds = 0;
   };
   static void turn(Lane& l, int k, const Coefs& c) { l.a11[k] = c.a11; l.a12[k] = c.a12; l.a21[k] = c.a21; l.a22[k] = c.a22; }
   static void fill(Lane& l, int k, const Coefs& c) {
     turn(l, k, c); l.x[k] = l.v[k] = l.U[k] = 0; l.x0lo[k] = c.x0lo; l.x0hi[k] = c.x0hi; l.per[k] = c.per; l.fit2[k] = c.fit2; l.plate[k] = c.plate; l.jetS[k] = c.jetS; l.jetP[k] = c.jetP;
-    l.loss[k] = c.loss; l.push[k] = c.push; l.drag[k] = c.drag; l.swept[k] = c.swept; l.sweptNow[k] = 0; l.heard[k] = 0; l.hole[k] = c.hole; l.B[k] = 1e12f; l.open[k] = kShut; l.rate[k] = 1; l.target[k] = kShut; l.still[k] = 0;
+    l.loss[k] = c.loss; l.push[k] = c.push; l.drag[k] = c.drag; l.swept[k] = c.swept; l.sweptNow[k] = 0; l.heard[k] = 0; l.ca[k] = l.cb[k] = 0; l.cg[k] = c.cg; l.cn[k] = c.cn; l.ck[k] = c.ck; l.hole[k] = c.hole; l.B[k] = 1e12f; l.open[k] = kShut; l.rate[k] = 1; l.target[k] = kShut; l.still[k] = 0;
   }
   static void clear(Lane& l, int k) { fill(l, k, Coefs{}); l.reed[k] = -1; l.level[k] = 0; l.bus[k] = 0; }
   static void buses(Lane& l) {   // an empty slot adds nothing, so it can count as its neighbours' bus

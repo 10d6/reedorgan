@@ -39,9 +39,12 @@ swells under the mod wheel.
 **Couplers** make each key play an octave lower (bass) or higher (treble) as well.
 **Grand Organ** brings on every stop at once, or gradually.
 
-**So far:** the reeds, all five sets, half-drawn stops, couplers, Grand Organ, the
-fan and the bellows. **Still to come:** the case, the noises and a proper swell
-([plan](docs/PLAN.md)). The swell and room are stand-ins for now.
+The reeds sit in a wooden **case** that rings with them, under a **swell** whose lids
+the *Forte* stops can hold open. Keys, valves, stops, pedals and air make their
+small **noises**; each has its own control, and off is off.
+
+**Still to come:** finishing the page, more presets, and tuning by ear
+([plan](docs/PLAN.md)).
 
 How it works: [docs/MODEL.md](docs/MODEL.md). Building it and running the
 checks: [CLAUDE.md](CLAUDE.md).

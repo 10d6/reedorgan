@@ -21,11 +21,12 @@ class Wind {
   // Once a block: the feet, the leaks and the reservoir. drawn: what else takes wind (the fan).
   void advance(double dt, const Player& who, double drawn) {
     if (!ready_) { ready_ = true; store_ = chest_ = who.automatic ? who.aim : 0; through_ = 0; load_ = 0; beat_ = 0; foot_ = {}; took_ = 0; steps_ = 0; }
-    const double load = (steps_ ? took_ / steps_ : 0) + drawn; took_ = 0; steps_ = 0;
+    const double reeds = steps_ ? took_ / steps_ : 0, load = reeds + drawn; took_ = 0; steps_ = 0;
     const double strength = std::max(0.0, 1 - store_ / 1500);   // the stronger the wind, the harder the treadle pushes back
-    double pump = 0;
+    double pump = 0; fell_ = -1;
     for (std::size_t f = 0; f < 2; ++f) {   // your feet: down draws air, a spring brings it back
       double go = who.foot[f] ? (foot_[f] < 1 ? strength * who.tread : 0) : -2 * who.tread;
+      if (who.foot[f] && foot_[f] == 0) { fell_ = int(f); fellBy_ = 1; }
       const double was = foot_[f]; foot_[f] = std::clamp(foot_[f] + go * dt, 0.0, 1.0);
       pump += std::max(0.0, foot_[f] - was) / dt * kStroke;
     }
@@ -37,13 +38,17 @@ class Wind {
       const double rate = std::clamp(1.1 + want / 4500, 1.1, 2.6);   // footfalls a second
       if (want > 60 || beat_ > 0) beat_ += dt * rate;
       if (beat_ >= 2) beat_ -= 2;
+      // With no reeds sounding it only makes up the leaks (and the fan's share), too gently to hear.
+      if (const int step = int(beat_); step != stepped_) { stepped_ = step; if (reeds > 40) { fell_ = step; fellBy_ = depth_; } }
       const double press = std::sin(kPi * (beat_ - std::floor(beat_)));   // within one footfall
       const double lump = who.direct ? 0.12 : 0.7;   // with nothing to smooth it, a player keeps both feet moving
       pump += want * (1 - lump + lump * kPi / 2 * press);
       depth_ += (std::min(1.0, 0.25 + want / 7000) - depth_) * std::min(1.0, 3 * dt);
       const std::size_t f = beat_ >= 1 ? 1 : 0; const bool resting = want < 60;
       auto_[f] = resting ? 0 : depth_ * press; auto_[1 - f] *= std::max(0.0, 1 - 8 * dt);
-    } else auto_ = {};
+      if (reeds <= 40) pump_ = 0; else pump_ = want;
+    } else { auto_ = {}; pump_ = pump; }
+    moving_ += (pump_ - moving_) * std::min(1.0, 12 * dt);
     const double room = who.direct || store_ < kSlack ? kDirectRoom : kRoom;
     double relief = std::max(0.0, store_ - kRelief) * 300;
     // Asked for less wind, the automatic player eases the safety valve open. A liberty: feet
@@ -63,6 +68,10 @@ class Wind {
     return static_cast<float>(std::max(0.0, chest_));
   }
 
+  // For the noises: air the feet are moving, mL/s; and which foot has just gone down (-1: neither), how hard.
+  double moving() const { return moving_; }
+  int footfall() const { return fell_; }
+  double weight() const { return fellBy_; }
   double reservoir() const { return store_; }
   double foot(int f) const { return std::max(foot_[std::size_t(f)], auto_[std::size_t(f)]); }
 
@@ -72,6 +81,7 @@ class Wind {
   static constexpr double kChest = 0.106;    // mL/Pa: 15 litres of air
   static constexpr double kDrag = 0.013;     // Pa s/mL: 65 Pa lost at full organ
   double leak() const { return 130 * std::sqrt(std::max(0.0, store_) / 600); }   // a full reservoir sighs open in about three minutes
+  double moving_ = 0, pump_ = 0, fellBy_ = 0; int fell_ = -1, stepped_ = 0;
   double dt_ = 1 / 192000.0, store_ = 0, chest_ = 0, through_ = 0, took_ = 0, load_ = 0, beat_ = 0, depth_ = 0; long steps_ = 0;
   std::array<double, 2> foot_{}, auto_{}; bool ready_ = false;
 };

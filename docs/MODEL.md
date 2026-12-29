@@ -144,7 +144,39 @@ drawn further. Part way it's a crescendo, since barely open reeds don't speak ye
 It leaves the couplers and the Vox Humana alone. The real lever springs back; here
 it stays where it's put, except on a pedal (CC 66).
 
-## 8. Known limits
+## 8. Cells, swell and case (`src/Case.h`)
+
+**Cells.** Each reed sits in a short tube, closed behind it and open in front, which
+adds 6 dB around its own quarter-wave pitch: 1.1 kHz at F1, about 2 kHz at C4, 3.4
+kHz at F6. Lengths follow real tongues (KB §2.4) plus the frame. Fuller stops have
+longer cells, the Vox Jubilante shorter. How strongly a cell rings is a guess.
+
+**Swell.** Two lids, split at middle C. Shut, thin wood and gaps let lows through and
+stop most highs. From shut to open is 6 dB, and about 14 dB above 2 kHz: modest, as
+Milne says real ones are (KB §2.5). *I* and *II Forte* hold the bass and treble lids
+open.
+
+**Case.** The standing waves of a box 115 x 28 x 38 cm, the space round the reeds and
+keys, up to 1.7 kHz, and three panel resonances. Each quarter of the keyboard sits
+at its own place in them, so notes differ: within about 3 dB at the default. A
+gentle roll-off above 5 kHz stands for cloth, felt and sound that comes out from
+under the hands. The dimensions are typical ones, not a particular organ's, and the
+damping is a guess: no open measurement of a reed organ's case exists.
+
+## 9. Noises (`src/Noises.h`)
+
+| | What | Level |
+|---|---|---|
+| Air | hiss at each quarter's reeds, in time with their puffs | **measured**: 46, 46, 53 and 66 dB under the note in the octaves from 700 Hz; a recorded harmonium has 45-49, 47-52, 54-59 and 70-75 |
+| Keys and stops | a key landing on felt, a pallet sprung shut, a mute pulled or snapped down | by judgement |
+| Pedals | footfalls, and air leaving the feeders | by judgement |
+
+A knock is a short push and a grain of noise, put into the case where it happens, so
+it rings there. The automatic player's feet are heard only while reeds are using
+wind; resting, it tops up the leaks in silence. A stop that a patch sets while
+loading makes no noise. Each control is off at zero and 12 dB up at full.
+
+## 10. Known limits
 
 - **It starts on too little wind:** the published reed sounds at 100 Pa; measured
   reeds need about 200.
@@ -157,12 +189,12 @@ it stays where it's put, except on a pedal (CC 66).
 - **Barely drawn stops go the wrong way:** below about a third the pitch comes back
   up (A4: 2 cents sharp at 0.3, 7 at 0.2), where a real mute should keep
   flattening. At 0.1 the reed doesn't speak.
-- **Stand-ins:** the swell is a low-pass and a level, the room is synthkit's.
-  There's no case, no air noise and no action noise yet.
+- **The case, the cells' strength and the knocks are by judgement,** and the room is
+  synthkit's. The fan makes no sound of its own.
 - **Tone is unverified.** Nothing measured says how bright an American organ's
   reeds are; that needs a recording.
 
-## 9. Tried, not kept
+## 11. Tried, not kept
 
 - The KB's reed sizes (its §2.4): the lowest F and the top octave never spoke.
 - A scale designed for 24-cycle attacks: half as quick as the harmonium.
