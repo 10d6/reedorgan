@@ -35,6 +35,12 @@ reed's gap, so only the last of the travel throttles it: a straight ramp stopped
 the air within 0.3 ms and clicked. A half-drawn stop is the same thing: at A4 the
 Diapason is 1.6 dB softer and 5 cents flat half drawn, and 8 dB softer at 0.3.
 
+**Letting go.** The pallet takes 45 ms to shut, by judgement; the note is gone long
+before that. Shut in its cell, the tongue swings on against the trapped air, and a
+tenth of the air it sweeps is still heard: a faint, nearly pure tone some 25 dB down
+that dies away over about 0.2 s. Fitted to the harmonium, whose notes drop at once
+and then trail off (part of that trail is the room it was recorded in).
+
 ## 3. The solver (`src/reed/ReedBank.h`)
 
 Four times the output rate (twice above 50 kHz). Each step turns the tongue
@@ -64,6 +70,13 @@ up to 3 times heavier than plain brass (11 in the sub-bass); real ones are loade
 **Attack.** The first scale built up at 0.10 per cycle; a real harmonium does
 0.19 (`calibration/`), and Milne says American reeds are quicker still. This one
 does 0.14-0.22 and takes 17-22 cycles from -30 to -5 dB (harmonium: 17).
+
+**Bloom.** On the harmonium the fundamental comes first and the upper harmonics
+follow 15-30 ms later. Tongues are therefore bent (`bend`): a small swing hardly
+chops the air, a full one does. The tip stands higher to match, which keeps the
+settled tone within about 5 dB in every octave. It goes part of the way: 20 ms
+before the fundamental is up, harmonics 6-12 are now 12-21 dB down, not 9-15; the
+harmonium's are 40 down. More bend dulls the stops.
 
 **Stops** differ in width, curve and twist, by Milne's rules: Melodia/Diapason
 wide, Dolce/Dulciana narrow and curved, Vox Jubilante narrow and flat. The
@@ -168,6 +181,7 @@ damping is a guess: no open measurement of a reed organ's case exists.
 | | What | Level |
 |---|---|---|
 | Air | hiss at each quarter's reeds, in time with their puffs | **measured**: 46, 46, 53 and 66 dB under the note in the octaves from 700 Hz; a recorded harmonium has 45-49, 47-52, 54-59 and 70-75 |
+| Breath | a puff as a pallet cracks open, before the reed swings; gone in about 0.1 s | set so the hiss leads the note at the harmonium's level: about 57 dB under it, 60 ms ahead |
 | Keys and stops | a key landing on felt, a pallet sprung shut, a mute pulled or snapped down | by judgement |
 | Pedals | footfalls, and air leaving the feeders | by judgement |
 
@@ -199,6 +213,7 @@ loading makes no noise. Each control is off at zero and 12 dB up at full.
 - The KB's reed sizes (its §2.4): the lowest F and the top octave never spoke.
 - A scale designed for 24-cycle attacks: half as quick as the harmonium.
 - A pallet opening in a straight line: clicks on release.
+- Five times every stop's own curve: more bloom, but the Dolce lost 10 dB at 1-2 kHz.
 - Shut pallets leaking 0.4 %: a tone at -45 dB that ended in a click.
 - A fan stopped by friction alone: at some moments it parked flat across the
   reeds and left them muffled. `reed_lab fan` lets go at 400 different moments.

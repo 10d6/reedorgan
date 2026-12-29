@@ -20,9 +20,10 @@ using namespace sk;
 namespace {
 constexpr double kNormalWind = 600;      // Pa: what the tuning table is for
 constexpr float kLevel = 1.1e-7f;        // flow's rate of change (mL/s per s) -> output
-constexpr float kRelease = 0.02f;         // a let-go pallet's whole travel, s
+constexpr float kRelease = 0.045f;        // a let-go pallet's whole travel, s
 constexpr float kKnock = 0.02f;           // a key's knock at full level, against full scale
 constexpr float kHiss = 5.0e-4f;         // air: set against a real harmonium (calibration/)
+constexpr float kPuff = 250;             // mL/s: the hiss of a pallet cracking open, for each set drawn
 constexpr float kBody = 3.0f;            // how strongly the case answers at full
 // A noise control: 0 is off, 0.5 as meant, 1 is 12 dB more.
 inline float loud(float v) { return v <= 0 ? 0.f : 4 * v * v; }
@@ -158,12 +159,13 @@ struct ReedOrgan : Synth {
   // Sends every reed of a key its opening: the pallet, times its stop's mute.
   void setKey(int note, float seconds) {
     if (!onBoard(note)) return;
-    const Key k = holder(note);
+    const Key k = holder(note); float opened = 0;
     for (int s = 0; s < kStops; ++s) {
       if (kStop[s].treble != (note >= reed::kSplit) || !reed::hasReed(kStop[s].set, note)) continue;
       const int i = reed::reedAt(kStop[s].set, note); const float want = k.down ? drawn[std::size_t(s)] : 0.f;
-      if (want != opening[std::size_t(i)]) { opening[std::size_t(i)] = want; bank.setOpening(i, want, seconds); }
+      if (want != opening[std::size_t(i)]) { opened += std::max(0.f, want - opening[std::size_t(i)]); opening[std::size_t(i)] = want; bank.setOpening(i, want, seconds); }
     }
+    if (opened > 0) noises.puff(zone(note), kPuff * opened * k.gain * static_cast<float>(std::sqrt(std::max(0.0, bellows.reservoir()) / kNormalWind)));
   }
   void tuneKey(int note, float unevenness) {
     const Key k = holder(note); if (!k.down || k.hz <= 0) return;
@@ -188,7 +190,7 @@ struct ReedOrgan : Synth {
       else if (e.isCC(64)) pedalFoot[1] = e.value >= 0.5f;   // an organ has no sustain: its pedals are treadles
       else if (e.isCC(67)) pedalFoot[0] = e.value >= 0.5f;
       else if (e.isNoteOn()) {   // a fast key opens the pallet faster; nothing else about the touch matters
-        Key& k = keys[std::size_t(e.note)]; k.down = true; k.gain = e.gain; k.seconds = dsp::lerp(0.012f, dsp::lerp(0.045f, 0.004f, e.vel), tch);
+        Key& k = keys[std::size_t(e.note)]; k.down = true; k.gain = e.gain; k.seconds = dsp::lerp(0.020f, dsp::lerp(0.060f, 0.005f, e.vel), tch);
         if (!onBoard(e.note)) continue;
         noises.hit(Noises::KeyDown, zone(e.note), knock * e.gain * (0.35f + 0.9f * e.vel), k.seconds * 0.7);
         for (const int note : {int(e.note), partner(e.note)}) if (onBoard(note)) { tuneKey(note, unevenness); setKey(note, k.seconds); }

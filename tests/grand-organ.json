@@ -210,6 +210,6 @@
   ],
   "expect": {
     "soundBy": 0.15,
-    "silentAfter": 8.6
+    "silentAfter": 8.7
   }
 }
