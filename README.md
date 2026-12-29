@@ -43,6 +43,9 @@ The reeds sit in a wooden **case** that rings with them, under a **swell** whose
 the *Forte* stops can hold open. Keys, valves, stops, pedals and air make their
 small **noises**; each has its own control, and off is off.
 
+An **arpeggiator**, a **step sequencer** and a **modulation matrix** (two LFOs, two
+drawn shapes) play and move it in ways no player could. The *Motion* presets show them.
+
 **Still to come:** finishing the page, more presets, and tuning by ear
 ([plan](docs/PLAN.md)).
 

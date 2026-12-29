@@ -6,7 +6,7 @@
   "pluginCode": "Reed",
   "vendorCode": "Tend",
   "patchVersion": 1,
-  "categories": ["Organ"],
+  "categories": ["Organ", "Motion"],
   "features": {
     "voices": 61,
     "voiceModes": ["poly"],
@@ -15,6 +15,10 @@
     "sustainPedal": false,
     "fxBypass": true,
     "multi": true,
+    "modSlots": 12,
+    "standardLfos": 2,
+    "shapes": 2,
+    "arp": true,
     "counter": false,
     "echo": false
   }

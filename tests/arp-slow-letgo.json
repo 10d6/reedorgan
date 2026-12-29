@@ -1,0 +1,38 @@
+{
+  "patch": "init",
+  "params": {
+    "arp.on": 1,
+    "arp.rate": 0
+  },
+  "length": 4,
+  "events": [
+    {
+      "t": 0,
+      "on": 53,
+      "vel": 85
+    },
+    {
+      "t": 0,
+      "on": 60,
+      "vel": 85
+    },
+    {
+      "t": 1,
+      "off": 53
+    },
+    {
+      "t": 1,
+      "off": 60
+    }
+  ],
+  "expect": {
+    "soundBy": 0.15,
+    "silentAfter": 1.9,
+    "levelAt": [
+      {
+        "t": 0.8,
+        "above": -45
+      }
+    ]
+  }
+}

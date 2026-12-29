@@ -52,30 +52,34 @@ struct ReedOrgan : Synth {
   std::array<Param, kStops> stops;
   Param wind, swell, touch, uneven, room, fanStop, fanDepth, fanBeats, pumping, direct, tread, grand, couple[2], forte[2], body, airNoise, actionNoise, footNoise;
   MessageId treadle[2];   // from the page: 1 as a foot goes down, 0 as it lifts
+  // The kit's own, which it applies to voices; ours are silent, so the reeds follow them (Heard, below).
+  Param latch, phraseA, phraseD, phraseS, phraseR, arpOn, arpEnvMode, arpRelease, arpFade, arpRate, keyOn, keyLevel, seqLevel, level;
   ModSource gauge, fanGauge, footSource[2];   // meters for the page
 
   void defineParams(ParamBuilder& b) override {
-    for (int i = 0; i < kStops; ++i) stops[std::size_t(i)] = b.add(kStop[i].id).name(kStop[i].name).range(0, 1).def(kStop[i].def).group("Stops");
-    couple[0] = b.add("couple.bass").name("Bass Coupler").toggle().def(0).group("Couplers");
-    couple[1] = b.add("couple.treble").name("Treble Coupler").toggle().def(0).group("Couplers");
-    forte[0] = b.add("stop.forte1").name("I Forte").range(0, 1).def(0).smoothing(60).group("Stops");   // props the bass half of the swell open
-    forte[1] = b.add("stop.forte2").name("II Forte").range(0, 1).def(0).smoothing(60).group("Stops");
-    grand = b.add("grand").name("Grand Organ").range(0, 1).def(0).group("Grand Organ and swell").cc(66);   // a middle pedal is the knee
-    wind = b.add("wind.pressure").name("Pumping").range(0, 900).def(kNormalWind).unit("Pa").group("Wind").cc(1);   // what the player holds it at
+    for (int i = 0; i < kStops; ++i) stops[std::size_t(i)] = b.add(kStop[i].id).name(kStop[i].name).range(0, 1).def(kStop[i].def).modulatable().group("Stops");
+    couple[0] = b.add("couple.bass").name("Bass Coupler").toggle().def(0).modulatable().group("Couplers");
+    couple[1] = b.add("couple.treble").name("Treble Coupler").toggle().def(0).modulatable().group("Couplers");
+    forte[0] = b.add("stop.forte1").name("I Forte").range(0, 1).def(0).modulatable().smoothing(60).group("Stops");   // props the bass half of the swell open
+    forte[1] = b.add("stop.forte2").name("II Forte").range(0, 1).def(0).modulatable().smoothing(60).group("Stops");
+    grand = b.add("grand").name("Grand Organ").range(0, 1).def(0).modulatable().group("Grand Organ and swell").cc(66);   // a middle pedal is the knee
+    wind = b.add("wind.pressure").name("Pumping").range(0, 900).def(kNormalWind).modulatable().unit("Pa").group("Wind").cc(1);   // what the player holds it at
     pumping = b.add("wind.auto").name("Automatic Pumping").toggle().def(1).group("Wind");
     direct = b.add("wind.direct").name("Direct Wind").toggle().def(0).group("Wind");
     tread = b.add("wind.tread").name("Treading Speed").range(10, 90).def(36).unit("/min").group("Wind");   // your feet, not the player's
-    swell = b.add("swell").name("Knee Swell").range(0, 1).def(0.6).smoothing(30).group("Grand Organ and swell").cc(11).cc(4);
-    touch = b.add("key.touch").name("Touch").range(0, 1).def(0.3).group("Action");
-    uneven = b.add("reeds.uneven").name("Unevenness").range(0, 1).def(0.4).group("Action");
-    fanStop = b.add("stop.voxhumana").name("Vox Humana").range(0, 1).def(0).group("Vox Humana").cc(92);   // CC 92 is MIDI's tremolo
-    fanDepth = b.add("fan.depth").name("Depth").range(0, 1).def(0.6).smoothing(30).group("Vox Humana");
-    fanBeats = b.add("fan.beats").name("Beats").range(2.5, 8).def(5.25).unit("Hz").group("Vox Humana");
-    airNoise = b.add("noise.air").name("Air").range(0, 1).def(0.5).group("Noises");
-    actionNoise = b.add("noise.action").name("Keys and Stops").range(0, 1).def(0.4).group("Noises");
-    footNoise = b.add("noise.feet").name("Pedals").range(0, 1).def(0.3).group("Noises");
-    body = b.add("case.body").name("Case").range(0, 1).def(0.5).smoothing(60).group("Room");
-    room = b.add("room.mix").name("Room").range(0, 1).def(0.2).group("Room");
+    swell = b.add("swell").name("Knee Swell").range(0, 1).def(0.6).modulatable().smoothing(30).group("Grand Organ and swell").cc(11).cc(4);
+    touch = b.add("key.touch").name("Touch").range(0, 1).def(0.3).modulatable().group("Action");
+    uneven = b.add("reeds.uneven").name("Unevenness").range(0, 1).def(0.4).modulatable().group("Action");
+    fanStop = b.add("stop.voxhumana").name("Vox Humana").range(0, 1).def(0).modulatable().group("Vox Humana").cc(92);   // CC 92 is MIDI's tremolo
+    fanDepth = b.add("fan.depth").name("Depth").range(0, 1).def(0.6).modulatable().smoothing(30).group("Vox Humana");
+    fanBeats = b.add("fan.beats").name("Beats").range(2.5, 8).def(5.25).modulatable().unit("Hz").group("Vox Humana");
+    airNoise = b.add("noise.air").name("Air").range(0, 1).def(0.5).modulatable().group("Noises");
+    actionNoise = b.add("noise.action").name("Keys and Stops").range(0, 1).def(0.4).modulatable().group("Noises");
+    footNoise = b.add("noise.feet").name("Pedals").range(0, 1).def(0.3).modulatable().group("Noises");
+    body = b.add("case.body").name("Case").range(0, 1).def(0.5).modulatable().smoothing(60).group("Room");
+    room = b.add("room.mix").name("Room").range(0, 1).def(0.2).modulatable().group("Room");
+    b.kitDefault("arp.gate", 90); b.kitDefault("arp.rate", 6);   // a reed needs time to speak: 1/8
+    b.kitDefault("arp.envMode", 0);   // and shapes its own notes
   }
   void defineMessages(MessageBuilder& b) override { treadle[0] = b.add("treadle.left"); treadle[1] = b.add("treadle.right"); }
   void defineModSources(ModSourceBuilder& b) override {
@@ -86,11 +90,52 @@ struct ReedOrgan : Synth {
   void processEvents(EventContext& ctx) override {
     for (auto& m : ctx.messages()) for (std::size_t f = 0; f < 2; ++f) if (m.is(treadle[f])) pageFoot[f] = m.value() > 0.5f;
     if (!scaled || ctx.retuned()) { scaled = true; for (int k = 0; k < 128; ++k) scale[std::size_t(k)] = static_cast<float>(ctx.scalePitch(k)); }
-    for (auto& e : ctx.in()) ctx.out(e);
+    const bool arp = ctx.choice(arpOn) != 0, latched = ctx.on(latch);
+    phrase.count = phrase.next = phrase.at = 0; phrase.want(arp && (phrase.down > 0 || (latched && phrase.wanted)), 0);
+    for (auto& e : ctx.in()) {
+      if (e.isNoteOn()) phrase.key(e.note, true);
+      else if (e.isNoteOff()) phrase.key(e.note, false);
+      else if (e.isCC(120) || e.isCC(123)) { phrase.keys.fill(false); phrase.down = 0; phrase.want(false, e.sample); }
+      if (e.isNoteOn() || e.isNoteOff()) phrase.want(arp && (phrase.down > 0 || (latched && phrase.wanted)), e.sample);
+      // A foot on a treadle isn't a sustain pedal: the arpeggiator would hold its keys with it.
+      if (arp && e.isCC(64)) { pedalFoot[1] = e.value >= 0.5f; continue; }
+      ctx.out(e);
+    }
   }
   std::unique_ptr<Voice> makeVoice() override { return std::make_unique<KeyVoice>(*this); }
 
-  struct Key { bool down = false; float gain = 1, seconds = 0.006f; double hz = 0; };
+  // The arpeggiator's phrase, from the first key down to the last one up. The kit fades its voices with
+  // it and leaves their note-offs for the end of the step, so the reeds have to follow it here.
+  struct Phrase {
+    static constexpr int kMost = 128;
+    std::array<bool, 128> keys{}; int down = 0;          // the player's keys, as processEvents sees them
+    std::array<std::pair<int, bool>, kMost> turns{}; int count = 0, next = 0, at = 0;   // this audio block's starts and ends, by sample
+    bool wanted = false, on = false, falling = false; float value = 0;
+    void want(bool v, int sample) { if (v == wanted) return; wanted = v; if (count == kMost) --count; turns[std::size_t(count++)] = {sample, v}; }
+    void key(int note, bool v) { bool& k = keys[std::size_t(note)]; if (k != v) { k = v; down += v ? 1 : -1; } }
+    // Moves on by a block. True as it ends.
+    bool step(float seconds, int frames, float attack, float decay, float sustain, float release) {
+      bool ended = false;
+      while (next < count && turns[std::size_t(next)].first <= at) { on = turns[std::size_t(next++)].second; if (on) falling = false; else if (release <= 0.06f) { value = 0; ended = true; } }
+      at += frames;
+      if (on) { if (!falling) { value += seconds / std::max(attack, 0.001f); if (value >= 1) { value = 1; falling = true; } } else value = sustain + (value - sustain) * std::exp(-5 * seconds / std::max(decay, 0.001f)); }
+      else if (value > 0) { value *= std::exp(-5 * seconds / std::max(release, 0.001f)); if (value < 0.003f) { value = 0; ended = true; } }
+      return ended;
+    }
+  };
+  Phrase phrase; int playing = 0;   // what arp.on was
+  // held: by a player's key. notes: how many of the arpeggiator's or sequencer's, which can overlap.
+  // One pitch is one key on the board, so it's down while anything holds it.
+  struct Key {
+    bool held = false; int notes = 0; float gain = 1, seconds = 0.006f; double hz = 0;
+    float level = 1, fade = 1;            // the note's own level; what each block of a slow release leaves of it, per second
+    std::array<float, kStops> stop{};     // each stop as this note has it: its modulation can differ from the knob
+    bool down() const { return held || notes > 0; }
+    void up() { held = false; notes = 0; }
+  };
+  // What a note's voices say about it, block by block: the loudest, and the stops drawn furthest.
+  struct Heard { bool any = false; float level = 0; std::array<float, kStops> stop{}; };
+  std::array<Heard, 128> heard;
   std::array<Key, 128> keys;
   std::array<float, 128> scale{}; bool scaled = false;   // each key's pitch in the scale being played
   std::array<bool, 2> coupled{};
@@ -114,6 +159,10 @@ struct ReedOrgan : Synth {
 
   void prepare(const PrepareInfo& info) override {
     os = info.sampleRate > 50000 ? 2 : 4;
+    arpOn = info.param("arp.on"); arpEnvMode = info.param("arp.envMode"); arpRelease = info.param("arp.release"); arpFade = info.param("arp.xfade"); arpRate = info.param("arp.rate");
+    latch = info.param("arp.latch"); phraseA = info.param("arp.phraseAttack"); phraseD = info.param("arp.phraseDecay"); phraseS = info.param("arp.phraseSustain"); phraseR = info.param("arp.phraseRelease");
+    phrase = {}; playing = 0;
+    keyOn = info.param("arp.keyOn"); keyLevel = info.param("arp.keyLevel"); seqLevel = info.param("arp.seqLevel"); level = info.param("sk.level");
     std::vector<reed::ReedSpec> specs; std::vector<int> buses;
     dsp::Rng rng(1886);   // this organ's own small faults, the same every time
     for (int s = 0; s < reed::kSets; ++s)
@@ -137,7 +186,7 @@ struct ReedOrgan : Synth {
     static_assert(Case::kZones == reed::kMaxBuses && Noises::kZones == reed::kMaxBuses);
     cabinet.prepare(info.sampleRate); noises.prepare(info.sampleRate); settled = false;
     reverb.prepare(info.sampleRate); roomFx.prepare(static_cast<float>(info.sampleRate));
-    keys.fill(Key{}); opening.fill(0); drawn.fill(0); coupled = {}; scaled = false;
+    keys.fill(Key{}); heard.fill(Heard{}); opening.fill(0); drawn.fill(0); coupled = {}; scaled = false;
   }
 
   // A coupler is a lever from each key to the pallet an octave away: down from the bass
@@ -147,10 +196,10 @@ struct ReedOrgan : Synth {
   Key holder(int note) const {
     Key k = keys[std::size_t(note)];
     const int from = note >= reed::kSplit + 12 ? note - 12 : note < reed::kSplit - 12 ? note + 12 : -1;
-    if (from < 0 || !coupled[from >= reed::kSplit] || !keys[std::size_t(from)].down) return k;
+    if (from < 0 || !coupled[from >= reed::kSplit] || !(keys[std::size_t(from)].down() || keys[std::size_t(from)].fade < 1)) return k;
     const Key& c = keys[std::size_t(from)];
-    if (!k.down) { k = c; k.hz = c.hz * std::exp2((scale[std::size_t(note)] - scale[std::size_t(from)]) / 12.0); }
-    else k.gain = std::max(k.gain, c.gain);
+    if (!k.down()) { k = c; k.hz = c.hz * std::exp2((scale[std::size_t(note)] - scale[std::size_t(from)]) / 12.0); }
+    else if (c.gain * c.level > k.gain * k.level) { k.gain = c.gain; k.level = c.level; }
     return k;
   }
   static int zone(int note) { return std::clamp((note - reed::kLowKey) * 4 / 61, 0, 3); }
@@ -162,18 +211,31 @@ struct ReedOrgan : Synth {
     const Key k = holder(note); float opened = 0;
     for (int s = 0; s < kStops; ++s) {
       if (kStop[s].treble != (note >= reed::kSplit) || !reed::hasReed(kStop[s].set, note)) continue;
-      const int i = reed::reedAt(kStop[s].set, note); const float want = k.down ? drawn[std::size_t(s)] : 0.f;
+      const int i = reed::reedAt(kStop[s].set, note); const float want = k.down() && k.level > 0 ? k.stop[std::size_t(s)] : 0.f;
       if (want != opening[std::size_t(i)]) { opened += std::max(0.f, want - opening[std::size_t(i)]); opening[std::size_t(i)] = want; bank.setOpening(i, want, seconds); }
     }
-    if (opened > 0) noises.puff(zone(note), kPuff * opened * k.gain * static_cast<float>(std::sqrt(std::max(0.0, bellows.reservoir()) / kNormalWind)));
+    if (opened > 0) noises.puff(zone(note), kPuff * opened * k.gain * k.level * static_cast<float>(std::sqrt(std::max(0.0, bellows.reservoir()) / kNormalWind)));
   }
   void tuneKey(int note, float unevenness) {
-    const Key k = holder(note); if (!k.down || k.hz <= 0) return;
+    const Key k = holder(note); if (k.hz <= 0 || (!k.down() && k.fade >= 1)) return;
     for (int s = 0; s < reed::kSets; ++s) if (reed::hasReed(reed::Set(s), note)) {
       const int i = reed::reedAt(reed::Set(s), note);
       bank.setFrequency(i, reed::soundingHz(reed::Set(s), k.hz) * std::exp2((reed::kFiled[i] + unevenness * strayCents[std::size_t(i)]) / 1200.0));
-      bank.setLevel(i, k.gain * dsp::dbToGain(unevenness * strayLevel[std::size_t(i)]));
+      bank.setLevel(i, k.gain * k.level * dsp::dbToGain(unevenness * strayLevel[std::size_t(i)]));
     }
+  }
+
+  // Takes in what a note's voices said this block. They speak before processGlobal runs.
+  void hear(int note) {
+    const Heard& h = heard[std::size_t(note)]; Key& k = keys[std::size_t(note)];
+    if (h.any && k.down()) { k.level = h.level; k.stop = h.stop; }
+  }
+  // How long a note of the arpeggiator's or sequencer's lasts once it's let go: by its envelope, or its crossfade.
+  float arpTail(GlobalContext& ctx) const {
+    const int mode = ctx.choice(arpEnvMode); if (mode == 0) return 0;
+    if (mode < 3) return ctx.get(arpRelease);
+    static constexpr float beats[] = {4, 2, 1.5f, 1, 2 / 3.f, 0.75f, 0.5f, 1 / 3.f, 0.375f, 0.25f, 1 / 6.f, 0.125f};
+    return ctx.get(arpFade) * 0.01f * beats[std::clamp(ctx.choice(arpRate), 0, 11)] * 60 / static_cast<float>(ctx.transport().bpm);
   }
 
   void processGlobal(GlobalContext& ctx, Buffer& io) override {
@@ -184,23 +246,48 @@ struct ReedOrgan : Synth {
     for (int s = 0; s < kStops; ++s) { float v = std::max(ctx.get(stops[std::size_t(s)]), lever); if (v < 0.02f) v = 0; if (v != drawn[std::size_t(s)]) {
       const float was = drawn[std::size_t(s)]; if (settled && (was == 0 || v == 0)) noises.hit(v == 0 ? Noises::StopIn : Noises::StopOut, kStop[s].treble ? 2 : 0, knock * 2, 0);
       drawn[std::size_t(s)] = v; moved = true; } }
+    const double span = n / ctx.sampleRate();
+    const int kind = ctx.choice(arpOn); const bool switched = kind != playing; playing = kind;
+    if (phrase.step(static_cast<float>(span), n, ctx.get(phraseA), ctx.get(phraseD), ctx.get(phraseS), ctx.get(phraseR)) || switched)
+      for (int k = 0; k < 128; ++k) if (Key& key = keys[std::size_t(k)]; key.notes > 0) { key.notes = 0; if (!key.held && onBoard(k)) { setKey(k, kRelease); setKey(partner(k), kRelease); } }
     for (auto& e : ctx.events()) {
-      if (e.isCC(120)) { bank.silence(); opening.fill(0); for (auto& k : keys) k.down = false; }
-      else if (e.isCC(123)) { for (int k = reed::kLowKey; k <= reed::kHighKey; ++k) keys[std::size_t(k)].down = false; for (int k = reed::kLowKey; k <= reed::kHighKey; ++k) setKey(k, kRelease); }
+      if (e.isCC(120)) { bank.silence(); opening.fill(0); for (auto& k : keys) k.up(); }
+      else if (e.isCC(123)) { for (int k = reed::kLowKey; k <= reed::kHighKey; ++k) keys[std::size_t(k)].up(); for (int k = reed::kLowKey; k <= reed::kHighKey; ++k) setKey(k, kRelease); }
       else if (e.isCC(64)) pedalFoot[1] = e.value >= 0.5f;   // an organ has no sustain: its pedals are treadles
       else if (e.isCC(67)) pedalFoot[0] = e.value >= 0.5f;
       else if (e.isNoteOn()) {   // a fast key opens the pallet faster; nothing else about the touch matters
-        Key& k = keys[std::size_t(e.note)]; k.down = true; k.gain = e.gain; k.seconds = dsp::lerp(0.020f, dsp::lerp(0.060f, 0.005f, e.vel), tch);
-        if (!onBoard(e.note)) continue;
-        noises.hit(Noises::KeyDown, zone(e.note), knock * e.gain * (0.35f + 0.9f * e.vel), k.seconds * 0.7);
+        if (e.arp && !phrase.on && phrase.value <= 0) continue;   // the phrase is over
+        Key& k = keys[std::size_t(e.note)]; const bool already = k.down();
+        if (e.arp) ++k.notes; else k.held = true;
+        k.gain = already ? std::max(k.gain, e.gain) : e.gain; k.fade = 1; if (!already) { k.level = 1; k.stop = drawn; }
+        hear(e.note); k.seconds = dsp::lerp(0.020f, dsp::lerp(0.060f, 0.005f, e.vel), tch);
+        if (!onBoard(e.note) || already) continue;   // nothing moves: the key is down
+        if (k.level > 0) noises.hit(Noises::KeyDown, zone(e.note), knock * e.gain * (0.35f + 0.9f * e.vel), k.seconds * 0.7);
         for (const int note : {int(e.note), partner(e.note)}) if (onBoard(note)) { tuneKey(note, unevenness); setKey(note, k.seconds); }
       } else if (e.isNoteOff()) {
-        if (onBoard(e.note) && keys[std::size_t(e.note)].down) noises.hit(Noises::PalletShut, zone(e.note), knock * keys[std::size_t(e.note)].gain * 0.8f, kRelease * 0.95);
-        keys[std::size_t(e.note)].down = false;
-        if (onBoard(e.note)) { setKey(e.note, kRelease); setKey(partner(e.note), kRelease); }
+        Key& k = keys[std::size_t(e.note)]; const bool was = k.down();
+        if (e.arp) k.notes = std::max(0, k.notes - 1); else k.held = false;
+        if (!was || k.down()) continue;
+        // A long note envelope lets the pallet down slowly and fades the note as it goes.
+        const float tail = e.arp ? arpTail(ctx) : 0; const bool slow = tail > 0.06f; const float shut = slow ? tail : kRelease;
+        k.fade = slow ? std::exp(-5 / tail) : 1.f;
+        if (!onBoard(e.note)) continue;
+        if (k.level > 0) noises.hit(Noises::PalletShut, zone(e.note), knock * k.gain * 0.8f, shut * 0.95);
+        setKey(e.note, shut); setKey(partner(e.note), shut);
       }
     }
-    for (int k = reed::kLowKey; k <= reed::kHighKey; ++k) { tuneKey(k, unevenness); if (moved) setKey(k, 0.05f); }
+    std::array<bool, 128> shifted{};
+    for (int note = 0; note < 128; ++note) {
+      Key& k = keys[std::size_t(note)]; const bool said = heard[std::size_t(note)].any;
+      if (k.down()) { const auto was = k.stop; const bool open = k.level > 0; hear(note); if (!said && moved) k.stop = drawn; shifted[std::size_t(note)] = k.stop != was || open != (k.level > 0); }
+      else if (k.fade < 1) { k.level *= static_cast<float>(std::pow(k.fade, span)); if (k.level < 1e-4f) { k.level = 0; k.fade = 1; } }
+      heard[std::size_t(note)].any = false;
+    }
+    for (int k = reed::kLowKey; k <= reed::kHighKey; ++k) {
+      tuneKey(k, unevenness);
+      const int other = k >= reed::kSplit ? k - 12 : k + 12;   // a key coupled to this pallet
+      if (moved || shifted[std::size_t(k)] || shifted[std::size_t(other)]) setKey(k, 0.05f);
+    }
 
     settled = true;
     float air[reed::kMaxBuses][8], revL[kControlBlock], revR[kControlBlock], wetL[kControlBlock], wetR[kControlBlock];
@@ -240,6 +327,17 @@ struct ReedOrgan : Synth {
   }
 };
 
-void KeyVoice::render(VoiceContext& ctx, Buffer&) { synth.keys[std::size_t(ctx.key())].hz = ctx.pitchHz(); }
+// A voice makes no sound. It tells the reeds what the kit would have done to it: its pitch, its
+// level (envelopes, the sequencer's levels, modulation) and the stops as this note has them.
+void KeyVoice::render(VoiceContext& ctx, Buffer&) {
+  const std::size_t note = std::size_t(ctx.key()); synth.keys[note].hz = ctx.pitchHz(); if (up) return;
+  float level = ctx.get(synth.level); const int arp = ctx.choice(synth.arpOn);
+  if (arp == 2) { const float db = ctx.get(ctx.arpNote() ? synth.seqLevel : synth.keyLevel); level *= db <= -59.9f || (!ctx.arpNote() && !ctx.on(synth.keyOn)) ? 0.f : dsp::dbToGain(db); }
+  if (ctx.arpNote()) level *= synth.phrase.value;
+  if (ctx.arpNote() && ctx.choice(synth.arpEnvMode) != 0) level *= std::max(1e-4f, ctx.arpEnv());   // the pallet stays open under it
+  ReedOrgan::Heard& h = synth.heard[note]; if (!h.any) h = {}; h.any = true; h.level = std::max(h.level, level);
+  const float lever = ctx.get(synth.grand);
+  for (int s = 0; s < kStops; ++s) if (kStop[s].treble == (int(note) >= reed::kSplit)) { const float v = std::max(ctx.get(synth.stops[std::size_t(s)]), lever); h.stop[std::size_t(s)] = std::max(h.stop[std::size_t(s)], v < 0.02f ? 0.f : v); }
+}
 
 SK_SYNTH(ReedOrgan)

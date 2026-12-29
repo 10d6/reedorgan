@@ -190,7 +190,25 @@ it rings there. The automatic player's feet are heard only while reeds are using
 wind; resting, it tops up the leaks in silence. A stop that a patch sets while
 loading makes no noise. Each control is off at zero and 12 dB up at full.
 
-## 10. Known limits
+## 10. Arpeggiator, sequencer and modulation
+
+The kit's, not an organ's. It shapes voices, and ours are silent, so each voice tells
+the reeds what would have been done to it (`KeyVoice::render`): pitch, level, and the
+stops as that note has them. Off, the sound is unchanged to the last bit.
+
+- **One pitch is one key.** Overlapping notes hold it down; it's struck again only
+  once it has come up.
+- **Per note:** the stops, Grand Organ, `sk.level`, `sk.pitch`. Everything else is
+  shared, so per-note sources don't move it.
+- **Note envelope:** off by default. It fades the reed under an open pallet; a release
+  over 60 ms also lets the pallet down that slowly.
+- **Phrase envelope:** followed here (`Phrase`), since the kit's shapes only voices and
+  leaves the last note's end to the end of its step. The sequencer has one for all
+  keys, where the kit's has one each.
+- The right treadle is CC 64, which the kit would take as holding the arpeggiator's
+  keys; it isn't passed on while that plays.
+
+## 11. Known limits
 
 - **It starts on too little wind:** the published reed sounds at 100 Pa; measured
   reeds need about 200.
@@ -208,7 +226,7 @@ loading makes no noise. Each control is off at zero and 12 dB up at full.
 - **Tone is unverified.** Nothing measured says how bright an American organ's
   reeds are; that needs a recording.
 
-## 11. Tried, not kept
+## 12. Tried, not kept
 
 - The KB's reed sizes (its §2.4): the lowest F and the top octave never spoke.
 - A scale designed for 24-cycle attacks: half as quick as the harmonium.

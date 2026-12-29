@@ -25,7 +25,7 @@ class ReedBank {
     os_ = oversample; dt_ = 1.0 / (baseRate * oversample); base_ = baseRate;
     lanes_.assign((specs.size() + 3) / 4, Lane{}); reeds_.assign(specs.size(), Reed{});
     for (Lane& l : lanes_) for (int k = 0; k < 4; ++k) clear(l, k);
-    used_ = 0; total_ = 0;
+    used_ = 0; total_ = 0; ease_ = float(1 - std::exp(-1 / (0.002 * base_)));
     for (std::size_t i = 0; i < specs.size(); ++i) {
       const ReedSpec& r = specs[i]; Coefs& c = reeds_[i].c; const double Sr = r.L * r.W;
       reeds_[i].spec = r; reeds_[i].bus = busOf[i];
@@ -61,7 +61,8 @@ class ReedBank {
     Lane& l = lanes_[std::size_t(r.slot / 4)]; const int k = r.slot % 4;
     l.target[k] = std::max(amount, kShut); l.rate[k] = float(1.0 / std::max(1.0, seconds * base_));
   }
-  void setLevel(int i, float gain) { Reed& r = reeds_[std::size_t(i)]; r.level = gain; if (r.slot >= 0) lanes_[std::size_t(r.slot / 4)].level[r.slot % 4] = gain; }
+  // Heard at once by a silent reed, over a few ms by a sounding one.
+  void setLevel(int i, float gain) { Reed& r = reeds_[std::size_t(i)]; r.level = gain; if (r.slot >= 0) lanes_[std::size_t(r.slot / 4)].goal[r.slot % 4] = gain; }
   void silence() { for (Reed& r : reeds_) if (r.slot >= 0) unseat(r); used_ = 0; total_ = 0; }
   int sounding() const { int n = 0; for (const Reed& r : reeds_) n += r.slot >= 0; return n; }
   // For tests and meters: reed i's tip height (mm) and flow (mL/s).
@@ -110,7 +111,7 @@ class ReedBank {
   struct Reed { ReedSpec spec; Coefs c; double f = 0; float level = 1; int bus = 0, slot = -1; };
   // Four slots. Reeds take one while they sound, the first free: the cost follows what's played.
   struct Lane {
-    float x[4], v[4], U[4], a11[4], a12[4], a21[4], a22[4], x0lo[4], x0hi[4], per[4], fit2[4], plate[4], jetS[4], jetP[4], loss[4], B[4], push[4], drag[4], swept[4], sweptNow[4], level[4], heard[4], hole[4], ca[4], cb[4], cg[4], cn[4], ck[4], hold[4], still_[4];
+    float x[4], v[4], U[4], a11[4], a12[4], a21[4], a22[4], x0lo[4], x0hi[4], per[4], fit2[4], plate[4], jetS[4], jetP[4], loss[4], B[4], push[4], drag[4], swept[4], sweptNow[4], level[4], goal[4], heard[4], hole[4], ca[4], cb[4], cg[4], cn[4], ck[4], hold[4], still_[4];
     float open[4], rate[4], target[4]; int bus[4], reed[4], still[4]; bool oneBus = true; int reeds = 0;
   };
   static void turn(Lane& l, int k, const Coefs& c) { l.a11[k] = c.a11; l.a12[k] = c.a12; l.a21[k] = c.a21; l.a22[k] = c.a22; l.still_[k] = c.still; }
@@ -118,7 +119,7 @@ class ReedBank {
     turn(l, k, c); l.x[k] = l.v[k] = l.U[k] = 0; l.x0lo[k] = c.x0lo; l.x0hi[k] = c.x0hi; l.per[k] = c.per; l.fit2[k] = c.fit2; l.plate[k] = c.plate; l.jetS[k] = c.jetS; l.jetP[k] = c.jetP;
     l.loss[k] = c.loss; l.push[k] = c.push; l.drag[k] = c.drag; l.swept[k] = c.swept; l.sweptNow[k] = 0; l.heard[k] = 0; l.ca[k] = l.cb[k] = 0; l.cg[k] = c.cg; l.cn[k] = c.cn; l.ck[k] = c.ck; l.hold[k] = 1; l.hole[k] = c.hole; l.B[k] = 1e12f; l.open[k] = kShut; l.rate[k] = 1; l.target[k] = kShut; l.still[k] = 0;
   }
-  static void clear(Lane& l, int k) { fill(l, k, Coefs{}); l.reed[k] = -1; l.level[k] = 0; l.bus[k] = 0; }
+  static void clear(Lane& l, int k) { fill(l, k, Coefs{}); l.reed[k] = -1; l.level[k] = l.goal[k] = 0; l.bus[k] = 0; }
   static void buses(Lane& l) {   // an empty slot adds nothing, so it can count as its neighbours' bus
     int b = -1; l.oneBus = true; for (int k = 0; k < 4; ++k) if (l.reed[k] >= 0) { if (b >= 0 && l.bus[k] != b) l.oneBus = false; b = l.bus[k]; }
     if (b >= 0) for (int k = 0; k < 4; ++k) if (l.reed[k] < 0) l.bus[k] = b;
@@ -126,7 +127,7 @@ class ReedBank {
   void seat(Reed& r, int i) {
     int n = 0; while (lanes_[std::size_t(n)].reeds == 4) ++n;   // there's a slot for every reed
     Lane& l = lanes_[std::size_t(n)]; int k = 0; while (l.reed[k] >= 0) ++k;
-    fill(l, k, r.c); l.reed[k] = i; l.level[k] = r.level; l.bus[k] = r.bus; ++l.reeds; r.slot = 4 * n + k; buses(l); used_ = std::max(used_, n + 1);
+    fill(l, k, r.c); l.reed[k] = i; l.level[k] = l.goal[k] = r.level; l.bus[k] = r.bus; ++l.reeds; r.slot = 4 * n + k; buses(l); used_ = std::max(used_, n + 1);
   }
   void unseat(Reed& r) { Lane& l = lanes_[std::size_t(r.slot / 4)]; clear(l, r.slot % 4); --l.reeds; r.slot = -1; buses(l); }
 
@@ -134,6 +135,7 @@ class ReedBank {
     for (int k = 0; k < 4; ++k) {
       if (l.reed[k] < 0) continue;
       l.open[k] = l.open[k] < l.target[k] ? std::min(l.target[k], l.open[k] + l.rate[k]) : std::max(l.target[k], l.open[k] - l.rate[k]);
+      l.level[k] += ease_ * (l.goal[k] - l.level[k]);
       const float area = std::max(l.open[k] * l.open[k] * l.open[k], kLeak);
       l.B[k] = l.hole[k] / (area * area);
       // A shut pallet traps the air the tongue sweeps, but a little still sounds through the cell's
@@ -147,7 +149,7 @@ class ReedBank {
   }
 
   std::vector<Lane> lanes_; std::vector<Reed> reeds_;
-  double dt_ = 1, base_ = 48000; int os_ = 4, used_ = 0; float total_ = 0;
+  double dt_ = 1, base_ = 48000; int os_ = 4, used_ = 0; float total_ = 0, ease_ = 1;
 };
 
 // The bank's output for one bus: rate of change of the flow, brought down to the

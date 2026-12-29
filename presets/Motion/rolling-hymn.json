@@ -1,0 +1,84 @@
+{
+  "synthkit": 1,
+  "synth": "reed-organ",
+  "patchVersion": 1,
+  "name": "Rolling Hymn",
+  "params": {
+    "stop.dolce": 1,
+    "stop.dulciana": 1,
+    "arp.on": 2,
+    "arp.rows": 1,
+    "arp.rate": 6,
+    "arp.gate": 95,
+    "arp.seqSync": 0,
+    "arp.seqLevel": -3,
+    "swell": 0.6
+  },
+  "custom": {
+    "sk.scale": {
+      "slots": [
+        {
+          "root": 0,
+          "scale": "Major"
+        }
+      ]
+    },
+    "sk.seq": {
+      "patterns": [
+        {
+          "steps": 8,
+          "notes": [
+            [
+              0,
+              7,
+              1,
+              100
+            ],
+            [
+              1,
+              4,
+              1,
+              80
+            ],
+            [
+              2,
+              2,
+              1,
+              80
+            ],
+            [
+              3,
+              4,
+              1,
+              80
+            ],
+            [
+              4,
+              7,
+              1,
+              95
+            ],
+            [
+              5,
+              9,
+              1,
+              80
+            ],
+            [
+              6,
+              7,
+              1,
+              80
+            ],
+            [
+              7,
+              4,
+              1,
+              80
+            ]
+          ]
+        }
+      ]
+    }
+  }
+}

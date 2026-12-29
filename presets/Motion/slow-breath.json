@@ -1,0 +1,32 @@
+{
+  "synthkit": 1,
+  "synth": "reed-organ",
+  "patchVersion": 1,
+  "name": "Slow Breath",
+  "params": {
+    "stop.dolce": 1,
+    "stop.dulciana": 1,
+    "stop.vox": 1,
+    "lfo1.rate": 0.12,
+    "lfo2.shape": 6,
+    "lfo2.rate": 0.3,
+    "swell": 0.5
+  },
+  "mod": [
+    {
+      "src": "lfo1",
+      "dst": "swell",
+      "amt": 0.4
+    },
+    {
+      "src": "lfo1",
+      "dst": "wind.pressure",
+      "amt": 0.12
+    },
+    {
+      "src": "lfo2",
+      "dst": "stop.vox",
+      "amt": -0.2
+    }
+  ]
+}
