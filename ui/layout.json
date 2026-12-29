@@ -236,7 +236,19 @@
             {
               "kit": "modMatrix",
               "wide": true,
-              "info": "Velocity, key position and other sources that differ from note to note reach the stops, Grand Organ, level and pitch. The swell, wind, tremolo, noises and room are shared by the whole organ, so those need a source that is too: an LFO, the mod wheel, a shape."
+              "info": "Velocity, key position and other sources that differ from note to note reach the stops, Grand Organ, level, pitch and tune. The pan, swell, wind, tremolo, noises and room are shared by the whole organ, so those need a source that is too: an LFO, the mod wheel, a shape."
+            },
+            {
+              "title": "Tune and pan",
+              "info": "They add to the Tune and Pan at the top of the page, which can't be modulated. Tune Offset can differ from note to note; Pan Offset moves the whole organ. For wider pitch moves, up to an octave, choose Pitch Offset as the destination.",
+              "controls": [
+                {
+                  "param": "tune.offset"
+                },
+                {
+                  "param": "pan.offset"
+                }
+              ]
             },
             {
               "kit": "lfo1"

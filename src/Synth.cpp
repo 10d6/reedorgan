@@ -52,6 +52,7 @@ struct ReedOrgan : Synth {
   std::array<Param, kStops> stops;
   Param wind, swell, touch, uneven, room, fanStop, fanDepth, fanBeats, pumping, direct, tread, grand, couple[2], forte[2], body, airNoise, actionNoise, footNoise;
   MessageId treadle[2];   // from the page: 1 as a foot goes down, 0 as it lifts
+  Param tune, pan;
   // The kit's own, which it applies to voices; ours are silent, so the reeds follow them (Heard, below).
   Param latch, phraseA, phraseD, phraseS, phraseR, arpOn, arpEnvMode, arpRelease, arpFade, arpRate, keyOn, keyLevel, seqLevel, level;
   ModSource gauge, fanGauge, footSource[2];   // meters for the page
@@ -78,6 +79,9 @@ struct ReedOrgan : Synth {
     footNoise = b.add("noise.feet").name("Pedals").range(0, 1).def(0.3).modulatable().group("Noises");
     body = b.add("case.body").name("Case").range(0, 1).def(0.5).modulatable().smoothing(60).group("Room");
     room = b.add("room.mix").name("Room").range(0, 1).def(0.2).modulatable().group("Room");
+    // The kit's own Tune and Pan can't be modulated. These add to them.
+    tune = b.add("tune.offset").name("Tune Offset").range(-100, 100).def(0).unit("ct").modulatable().group("Tune and pan");
+    pan = b.add("pan.offset").name("Pan Offset").range(-1, 1).def(0).modulatable().group("Tune and pan");
     b.kitDefault("arp.gate", 90); b.kitDefault("arp.rate", 6);   // a reed needs time to speak: 1/8
     b.kitDefault("arp.envMode", 0);   // and shapes its own notes
   }
@@ -146,6 +150,7 @@ struct ReedOrgan : Synth {
   std::array<float, reed::kMaxBuses> panL{}, panR{};
   Case cabinet;
   Noises noises;
+  std::array<float, 2> side{1, 1};   // what Pan Offset leaves of left and right
   bool settled = false;   // past the first block: a patch loading isn't someone moving stops
   dsp::Reverb reverb;
   dsp::FxSwitch roomFx;
@@ -184,7 +189,7 @@ struct ReedOrgan : Synth {
     fan.reset(); cover.fill(0);
     for (auto& f : behind) { f.prepare(static_cast<float>(info.sampleRate)); f.set(900); }
     static_assert(Case::kZones == reed::kMaxBuses && Noises::kZones == reed::kMaxBuses);
-    cabinet.prepare(info.sampleRate); noises.prepare(info.sampleRate); settled = false;
+    cabinet.prepare(info.sampleRate); noises.prepare(info.sampleRate); settled = false; side = {1, 1};
     reverb.prepare(info.sampleRate); roomFx.prepare(static_cast<float>(info.sampleRate));
     keys.fill(Key{}); heard.fill(Heard{}); opening.fill(0); drawn.fill(0); coupled = {}; scaled = false;
   }
@@ -237,6 +242,8 @@ struct ReedOrgan : Synth {
     static constexpr float beats[] = {4, 2, 1.5f, 1, 2 / 3.f, 0.75f, 0.5f, 1 / 3.f, 0.375f, 0.25f, 1 / 6.f, 0.125f};
     return ctx.get(arpFade) * 0.01f * beats[std::clamp(ctx.choice(arpRate), 0, 11)] * 60 / static_cast<float>(ctx.transport().bpm);
   }
+
+  static std::array<float, 2> sides(float p) { const float far = std::max(0.f, std::cos(std::abs(p) * 1.5707963f)); return {p > 0 ? far : 1.f, p < 0 ? far : 1.f}; }
 
   void processGlobal(GlobalContext& ctx, Buffer& io) override {
     const int n = io.frames; const float unevenness = ctx.get(uneven), tch = ctx.get(touch);
@@ -317,20 +324,24 @@ struct ReedOrgan : Synth {
         under[b] = x; }
       noises.knocks(beside); const float rush = rushing * noises.rush(moving); beside[1] += rush; beside[2] += rush;
       cabinet.process(under, beside, panL.data(), panR.data(), l, r);
-      io.left[i] += l; io.right[i] += r; revL[i] = l; revR[i] = r;
+      revL[i] = l; revR[i] = r;
     }
+    // A balance, as the kit's is: the far side fades, the near one stays.
+    const std::array<float, 2> from = side, to = sides(ctx.get(pan)); side = to;
+    auto place = [&](int i, float l, float r) { const float t = static_cast<float>(i + 1) / static_cast<float>(n); io.left[i] += l * (from[0] + t * (to[0] - from[0])); io.right[i] += r * (from[1] + t * (to[1] - from[1])); };
+    for (int i = 0; i < n; ++i) place(i, revL[i], revR[i]);
     if (ctx.bus().shared) return;   // in a multi, the shared Room takes the output
     const float mix = ctx.get(room); roomFx.set(mix > 0.001f && !ctx.fxBypassed());
     dsp::Reverb::Settings st{}; st.type = 0; st.decay = 1; st.size = 1; st.damping = 55; st.predelayMs = 4; st.earlyDb = 0; st.lowCutHz = 60; st.highCutHz = 9000; st.on = roomFx.active();
     if (!reverb.process(st, revL, revR, wetL, wetR, n)) { roomFx.skip(n); return; }
-    for (int i = 0; i < n; ++i) { const float w = roomFx.next() * mix * 0.3f; io.left[i] += w * wetL[i]; io.right[i] += w * wetR[i]; }
+    for (int i = 0; i < n; ++i) { const float w = roomFx.next() * mix * 0.3f; place(i, w * wetL[i], w * wetR[i]); }
   }
 };
 
 // A voice makes no sound. It tells the reeds what the kit would have done to it: its pitch, its
 // level (envelopes, the sequencer's levels, modulation) and the stops as this note has them.
 void KeyVoice::render(VoiceContext& ctx, Buffer&) {
-  const std::size_t note = std::size_t(ctx.key()); synth.keys[note].hz = ctx.pitchHz(); if (up) return;
+  const std::size_t note = std::size_t(ctx.key()); synth.keys[note].hz = ctx.pitchHz() * std::exp2(ctx.get(synth.tune) / 1200.0); if (up) return;
   float level = ctx.get(synth.level); const int arp = ctx.choice(synth.arpOn);
   if (arp == 2) { const float db = ctx.get(ctx.arpNote() ? synth.seqLevel : synth.keyLevel); level *= db <= -59.9f || (!ctx.arpNote() && !ctx.on(synth.keyOn)) ? 0.f : dsp::dbToGain(db); }
   if (ctx.arpNote()) level *= synth.phrase.value;
