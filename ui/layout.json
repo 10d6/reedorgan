@@ -74,7 +74,7 @@
           ]
         },
         {
-          "type": "fanView"
+          "type": "fanGauge"
         },
         {
           "param": "fan.depth",
@@ -98,19 +98,23 @@
         },
         {
           "param": "wind.pressure",
-          "label": "Pumping",
           "size": "large",
-          "info": "The wind the automatic player tries to hold: harder pumping is louder, brighter and a touch flat. The reservoir takes a second or two to follow, unless Direct Wind is on."
+          "info": "The wind the automatic player holds: harder pumping is louder, brighter and a touch flat, and at zero the organ falls silent. It takes a second or two to swell; Direct Wind follows at once."
         },
         {
           "param": "wind.auto",
           "label": "Automatic",
-          "info": "Someone pumps for you. Turn it off to do it yourself: hold and release the two treadles in turn (or the left and right arrow keys, or your sustain and soft pedals)."
+          "info": "Someone pumps for you, and pumps harder as a big chord lands. Turn it off to do it yourself: hold and release the two treadles in turn (or the left and right arrow keys, or your soft and sustain pedals)."
         },
         {
           "param": "wind.direct",
           "label": "Direct Wind",
           "info": "Shuts off the reservoir, so the wind follows the feet at once: good for swells with the mod wheel. By foot, you have to keep pumping."
+        },
+        {
+          "param": "wind.tread",
+          "label": "Treading",
+          "info": "How fast your own feet go down: full strokes a minute with no wind to push against. Slower is smoother and moves less air. The automatic player doesn't use it."
         },
         {
           "param": "swell",

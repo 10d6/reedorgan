@@ -13,9 +13,8 @@ class Wind {
   static constexpr double kRoom = 34;       // mL a Pa: 24 litres over the spring's range
   static constexpr double kDirectRoom = 3;  // the same without the reservoir: trunk, chest and slack cloth
   static constexpr double kStroke = 6000;   // mL a foot moves in a full stroke: a sound reservoir takes four
-  static constexpr double kDownSeconds = 0.75, kUpSeconds = 0.35;
 
-  struct Player { bool automatic = true, direct = false; double aim = 600; std::array<bool, 2> foot{}; };
+  struct Player { bool automatic = true, direct = false; double aim = 600, tread = 0.6; std::array<bool, 2> foot{}; };   // tread: strokes a second, going down
 
   void prepare(double stepSeconds) { dt_ = stepSeconds; ready_ = false; }
 
@@ -26,13 +25,13 @@ class Wind {
     const double strength = std::max(0.0, 1 - store_ / 1500);   // the stronger the wind, the harder the treadle pushes back
     double pump = 0;
     for (std::size_t f = 0; f < 2; ++f) {   // your feet: down draws air, a spring brings it back
-      double go = who.foot[f] ? (foot_[f] < 1 ? strength / kDownSeconds : 0) : -1 / kUpSeconds;
+      double go = who.foot[f] ? (foot_[f] < 1 ? strength * who.tread : 0) : -2 * who.tread;
       const double was = foot_[f]; foot_[f] = std::clamp(foot_[f] + go * dt, 0.0, 1.0);
       pump += std::max(0.0, foot_[f] - was) / dt * kStroke;
     }
     if (who.automatic) {
-      // A player who hears the wind sag and treads harder, a moment late, one foot after the other.
-      load_ += (load - load_) * std::min(1.0, dt / (who.direct ? 0.08 : 0.45));
+      // A good player: treads harder as the chord lands, so it hardly sags, one foot after the other.
+      load_ += (load - load_) * std::min(1.0, dt / (who.direct ? 0.08 : 0.12));
       const double room = who.direct ? kDirectRoom : kRoom, haste = who.direct ? 0.10 : 1.4;
       const double want = std::clamp(load_ + leak() + (who.aim - store_) * room / haste, 0.0, 9000 * strength / 0.6);
       const double rate = std::clamp(1.1 + want / 4500, 1.1, 2.6);   // footfalls a second
@@ -45,8 +44,11 @@ class Wind {
       const std::size_t f = beat_ >= 1 ? 1 : 0; const bool resting = want < 60;
       auto_[f] = resting ? 0 : depth_ * press; auto_[1 - f] *= std::max(0.0, 1 - 8 * dt);
     } else auto_ = {};
-    const double relief = std::max(0.0, store_ - kRelief) * 300;
     const double room = who.direct || store_ < kSlack ? kDirectRoom : kRoom;
+    double relief = std::max(0.0, store_ - kRelief) * 300;
+    // Asked for less wind, the automatic player eases the safety valve open. A liberty: feet
+    // alone can only stop and wait for the reeds to use it up.
+    if (who.automatic) relief += std::max(0.0, store_ - who.aim - 15) * room / (who.direct ? 0.08 : 0.4);
     // Load and leaks fall as the wind does, so take them at the new pressure.
     const double out = (load + leak()) / std::max(store_, 20.0);
     store_ = std::max(0.0, (store_ + dt * (pump - relief) / room) / (1 + dt * out / room));

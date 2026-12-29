@@ -108,17 +108,24 @@ is drawn by hand.
 | Safety valve | opens at 930 Pa | the top of the KB's range |
 | Trunk and chest | 15 cm², 15 L | guesses: they lose 13 Pa per L/s |
 
-**The automatic player** aims for the *Pumping* pressure. It tracks how much air the
-reeds take about half a second late, treads one foot after the other, and can't
-move more than about 10 L/s. A four-part chord dips 10 Pa and is held; ten notes on
-every set sink to about 450 Pa and stay there (each reed about 1.5 dB softer).
+**The automatic player** aims for the *Pumping* pressure, from 0 to 900 Pa. A good
+one, it treads harder as a chord lands (within about an eighth of a second), one
+foot after the other, and can't move more than about 10 L/s. A four-part chord
+dips about 5 Pa; ten notes on every set sink to about 450 Pa and stay there (each
+reed about 1.5 dB softer).
+
+Asked for less wind, it also eases the safety valve open, so the organ fades in
+about a second. That is **a liberty**, for the sake of playing: real feet can only
+stop and wait, which takes ten seconds or more from a full reservoir.
 
 **Direct Wind** shuts the reservoir off (a "ventil", KB §2.1), leaving 3 mL/Pa. The
 wind then answers in about a tenth of a second going up; going down it has to wait
 for the reeds to use it.
 
 **By foot:** automatic pumping off, then the page's treadles, the left and right
-arrows, or CC 67 and 64 (soft and sustain pedals).
+arrows, or CC 67 and 64 (soft and sustain pedals). *Treading Speed* is a foot's
+speed in full strokes a minute with no wind to push against; it comes back up
+twice as fast. 36 a minute, in turn, holds a four-part chord.
 
 `reed_lab wind` checks all of this. The player's habits are judgement: nothing
 measured describes how someone pumps.

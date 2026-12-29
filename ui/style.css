@@ -1,4 +1,4 @@
-/* The drawknobs and the fan (ui/custom.js). */
+/* Drawknobs, gauges and treadles (ui/custom.js). */
 .drawknob { display: flex; flex-direction: column; align-items: center; width: 84px; }
 .dk {
   position: relative; width: 74px; height: calc(74px + var(--travel, 26px)); cursor: pointer; touch-action: none;
@@ -23,18 +23,15 @@
 .dk.out b { border-color: var(--accent); }
 .dk:focus-visible b { outline: 2px solid var(--ink); outline-offset: 2px; }
 .dk-state { margin-top: 6px; font-size: 12px; color: var(--ink-soft); min-height: 1.3em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.fan-view { display: flex; flex-direction: column; align-items: center; width: 116px; }
-.fan-slot { width: 110px; height: 58px; margin: 22px 0; border-radius: 4px; background: #120c07; box-shadow: inset 0 2px 6px #000; display: flex; align-items: center; padding: 0 4px; box-sizing: border-box; }
-.fan-slot i { display: block; width: 100%; height: 50px; border-radius: 2px; background: linear-gradient(#cfa873, #b58a55); }
 @media (prefers-reduced-motion: reduce) { .dk b { transition: none; } }
 
-.wind-gauge { width: 132px; text-align: center; }
-.wind-gauge svg { display: block; width: 132px; height: 92px; }
-.wg-face { fill: #efe6cf; stroke: #6b4a2c; stroke-width: 3; stroke-linejoin: round; }
-.wg-marks line { stroke: #2a1c10; stroke-width: 1.2; }
-.wg-marks text { font: 9px Georgia, serif; fill: #2a1c10; text-anchor: middle; }
-.wg-needle { stroke: #a02818; stroke-width: 2; stroke-linecap: round; }
-.wind-gauge circle { fill: #2b1a0e; }
+.gauge { width: 132px; text-align: center; }
+.gauge svg { display: block; width: 132px; height: 92px; }
+.g-face { fill: #efe6cf; stroke: #6b4a2c; stroke-width: 3; stroke-linejoin: round; }
+.g-marks line { stroke: #2a1c10; stroke-width: 1.2; }
+.g-marks text { font: 9px Georgia, serif; fill: #2a1c10; text-anchor: middle; }
+.g-needle { stroke: #a02818; stroke-width: 2; stroke-linecap: round; }
+.gauge circle { fill: #2b1a0e; }
 .treadles { width: 136px; text-align: center; }
 .td-row { display: flex; gap: 10px; justify-content: center; height: 92px; align-items: flex-end; perspective: 260px; }
 .td { width: 58px; height: 88px; padding: 0; border: 0; background: none; cursor: pointer; touch-action: none; perspective: 260px; }
@@ -44,3 +41,10 @@
 }
 .td[aria-pressed="true"] i { border-color: var(--accent); }
 .td:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
+.gauge.small { width: 96px; margin-top: 8px; }
+.gauge.small svg { width: 96px; height: 67px; }
+.gauge.small .g-marks text { font-size: 11px; }
+.td-watch { margin-top: 4px; padding: 3px 8px; font: inherit; font-size: 11px; color: var(--ink-soft); background: none; border: 1px solid var(--edge, currentColor); border-radius: 4px; cursor: pointer; }
+.td-watch[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); }
+.td-watch:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.td-watch[hidden] { display: none; }

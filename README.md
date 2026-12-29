@@ -23,7 +23,7 @@ Click a stop to draw it or push it in, or drag it part way. Low notes take a mom
 Key speed changes how a note starts, not how loud it is.
 
 **The wind is real too.** Every reed draws air from one reservoir, so a big chord
-sags until the player catches up. Pumping is automatic unless you turn it off;
+can pull it down. Pumping is automatic unless you turn it off;
 then tread with the page's two treadles, the left and right arrow keys, or a
 keyboard's soft and sustain pedals. *Direct Wind* bypasses the reservoir, for
 swells under the mod wheel.
