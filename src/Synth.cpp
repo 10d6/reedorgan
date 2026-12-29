@@ -7,6 +7,7 @@
 #include <array>
 #include <cmath>
 
+#include "Fan.h"
 #include "reed/ReedBank.h"
 #include "reed/Scale.h"
 #include "reed/Tuning.h"
@@ -40,7 +41,8 @@ struct KeyVoice : Voice {
 
 struct ReedOrgan : Synth {
   std::array<Param, kStops> stops;
-  Param wind, swell, touch, uneven, room;
+  Param wind, swell, touch, uneven, room, fanStop, fanDepth, fanBeats;
+  MessageId fanSpeed;   // to the page: pulses a second, when it changes
 
   void defineParams(ParamBuilder& b) override {
     for (int i = 0; i < kStops; ++i) stops[std::size_t(i)] = b.add(kStop[i].id).name(kStop[i].name).range(0, 1).def(kStop[i].def).group("Stops");
@@ -48,8 +50,12 @@ struct ReedOrgan : Synth {
     swell = b.add("swell").name("Knee Swell").range(0, 1).def(0.6).smoothing(30).group("Wind").cc(11).cc(4);
     touch = b.add("key.touch").name("Touch").range(0, 1).def(0.3).group("Action");
     uneven = b.add("reeds.uneven").name("Unevenness").range(0, 1).def(0.4).group("Action");
+    fanStop = b.add("stop.voxhumana").name("Vox Humana").range(0, 1).def(0).group("Vox Humana").cc(92);   // CC 92 is MIDI's tremolo
+    fanDepth = b.add("fan.depth").name("Depth").range(0, 1).def(0.6).smoothing(30).group("Vox Humana");
+    fanBeats = b.add("fan.beats").name("Beats").range(2.5, 8).def(5.25).unit("Hz").group("Vox Humana");
     room = b.add("room.mix").name("Room").range(0, 1).def(0.2).group("Room");
   }
+  void defineMessages(MessageBuilder& b) override { fanSpeed = b.add("fan.speed"); }
   std::unique_ptr<Voice> makeVoice() override { return std::make_unique<KeyVoice>(*this); }
 
   struct Key { bool down = false; float gain = 1, seconds = 0.006f; double hz = 0; };
@@ -63,6 +69,10 @@ struct ReedOrgan : Synth {
   dsp::OnePole rumble[2];
   dsp::Reverb reverb;
   dsp::FxSwitch roomFx;
+  Fan fan;
+  std::array<float, reed::kMaxBuses> cover{};
+  dsp::OnePole behind[reed::kMaxBuses];   // what gets round the paddle: mostly lows
+  float toldBeats = 0;
   float diffScale = 1;
   int os = 4;
 
@@ -84,6 +94,9 @@ struct ReedOrgan : Synth {
       down[std::size_t(b)].prepare(os);
       dsp::panGains((b - 1.5f) * 0.3f, panL[std::size_t(b)], panR[std::size_t(b)]);   // the keyboard's width
     }
+    static_assert(Fan::kZones == reed::kMaxBuses);
+    fan.reset(); cover.fill(0); toldBeats = 0;
+    for (auto& f : behind) { f.prepare(static_cast<float>(info.sampleRate)); f.set(900); }
     for (int c = 0; c < 2; ++c) { lid[c].prepare(static_cast<float>(info.sampleRate)); lid[c].setMode(dsp::Svf::Mode::LowPass); rumble[c].prepare(static_cast<float>(info.sampleRate)); rumble[c].set(25); }
     reverb.prepare(info.sampleRate); roomFx.prepare(static_cast<float>(info.sampleRate));
     keys.fill(Key{}); opening.fill(0); drawn.fill(0);
@@ -127,10 +140,21 @@ struct ReedOrgan : Synth {
     float air[reed::kMaxBuses][8], revL[kControlBlock], revR[kControlBlock], wetL[kControlBlock], wetR[kControlBlock];
     const float open = ctx.get(swell);
     for (auto& f : lid) f.set(1300.f * std::pow(7.f, open), 0.05f);   // provisional: stage 5 models the lid and case
+    // The fan turns whether or not a key is down.
+    const float drawnFan = ctx.get(fanStop), depth = ctx.get(fanDepth);
+    fan.advance(n / ctx.sampleRate(), drawnFan < 0.02f ? 0 : drawnFan, ctx.get(wind), ctx.get(fanBeats));
+    std::array<float, reed::kMaxBuses> coverStep{};
+    for (std::size_t b = 0; b < cover.size(); ++b) coverStep[b] = (depth * fan.cover(int(b)) - cover[b]) / static_cast<float>(n);
+    const float beats = static_cast<float>(fan.beats());
+    if (std::fabs(beats - toldBeats) > 0.1f || (beats == 0) != (toldBeats == 0)) { ctx.post(fanSpeed, {beats}); toldBeats = beats; }
+
     for (int i = 0; i < n; ++i) {
       const float p = pressure.at(i); bank.tick([p](float) { return p; }, air);
       float l = 0, r = 0;
-      for (std::size_t b = 0; b < reed::kMaxBuses; ++b) { const float x = down[b].process(air[b], diffScale); l += x * panL[b]; r += x * panR[b]; }
+      for (std::size_t b = 0; b < reed::kMaxBuses; ++b) { float x = down[b].process(air[b], diffScale);
+        cover[b] += coverStep[b]; const float low = behind[b].lowpass(x), c = 0.9f * cover[b];
+        x = (x + c * (low - x)) * (1 - 0.4f * c);   // covered, it's duller and a little softer
+        l += x * panL[b]; r += x * panR[b]; }
       const float g = 0.45f + 0.55f * lidOpen.at(i);
       l = lid[0].process(rumble[0].highpass(l)) * g; r = lid[1].process(rumble[1].highpass(r)) * g;
       io.left[i] += l; io.right[i] += r; revL[i] = l; revR[i] = r;
