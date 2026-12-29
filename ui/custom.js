@@ -73,4 +73,56 @@ export function register(sk) {
     });
     text.textContent = "Still"; draw();
   });
+
+  // The wind gauge, in inches of water as an organ builder reads it.
+  sk.widget("windGauge", (el, ctx) => {
+    const FULL = 4;   // inches
+    el.classList.add("wind-gauge"); el.setAttribute("role", "meter"); el.setAttribute("aria-label", "Wind"); el.setAttribute("aria-valuemin", "0"); el.setAttribute("aria-valuemax", String(FULL));
+    let marks = "";
+    for (let i = 0; i <= 8; i++) {
+      const a = (-60 + i * 15) * Math.PI / 180, big = i % 2 === 0, s = Math.sin(a), c = -Math.cos(a), r0 = big ? 44 : 48;
+      marks += `<line x1="${60 + r0 * s}" y1="${66 + r0 * c}" x2="${60 + 53 * s}" y2="${66 + 53 * c}"/>`;
+      if (big) marks += `<text x="${60 + 35 * s}" y="${69 + 35 * c}">${i / 2}</text>`;
+    }
+    el.innerHTML = `<svg viewBox="0 0 120 84" aria-hidden="true"><path class="wg-face" d="M4 70A56 56 0 0 1 116 70L116 80L4 80Z"/><g class="wg-marks">${marks}</g><line class="wg-needle" x1="60" y1="66" x2="60" y2="18"/><circle cx="60" cy="66" r="5"/></svg><div class="dk-state"></div>`;
+    const needle = el.querySelector(".wg-needle"), text = el.querySelector(".dk-state"); let shown = -1;
+    ctx.onMeter("wind.now", (v) => {
+      if (!Number.isFinite(v)) return;
+      const inches = v * 1000 / 249, at = Math.round(inches * 50) / 50; if (at === shown) return; shown = at;
+      needle.setAttribute("transform", `rotate(${(-60 + Math.min(1, at / FULL) * 120).toFixed(1)} 60 66)`);
+      text.textContent = at.toFixed(1) + " in. of water"; el.setAttribute("aria-valuenow", at.toFixed(1));
+    });
+  });
+
+  // The treadles. Hold one to tread; they also show the automatic player's feet.
+  sk.widget("treadles", (el, ctx) => {
+    el.classList.add("treadles");
+    const row = document.createElement("div"), text = document.createElement("div"); row.className = "td-row"; text.className = "dk-state"; el.append(row, text);
+    const held = new Set(), boards = {};
+    const press = (foot, down) => {
+      if (held.has(foot) === down) return;
+      if (down) held.add(foot); else held.delete(foot);
+      boards[foot].setAttribute("aria-pressed", String(down)); ctx.send("treadle." + foot, down ? 1 : 0);
+    };
+    for (const foot of ["left", "right"]) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "td"; b.setAttribute("aria-label", foot === "left" ? "Left treadle" : "Right treadle"); b.setAttribute("aria-pressed", "false");
+      b.append(document.createElement("i")); row.append(b); boards[foot] = b;
+      b.addEventListener("pointerdown", (e) => { if (e.button !== 0) return; b.setPointerCapture(e.pointerId); press(foot, true); });
+      for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(t, () => press(foot, false));
+      b.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (!e.repeat) press(foot, true); } });
+      b.addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); press(foot, false); } });
+      b.addEventListener("blur", () => press(foot, false));
+      ctx.onMeter("foot." + foot, (v) => { if (Number.isFinite(v)) b.style.setProperty("--down", v.toFixed(2)); });
+    }
+    const KEY = { ArrowLeft: "left", ArrowRight: "right" };
+    // The arrow keys tread too, except while they're moving a control or a caret.
+    document.addEventListener("keydown", (e) => {
+      const foot = KEY[e.key]; if (!foot || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target.closest && e.target.closest("input, select, textarea, [contenteditable], [role=slider], [role=menu], [role=tablist], [role=radiogroup], [role=dialog]")) return;
+      e.preventDefault(); if (!e.repeat) press(foot, true);
+    });
+    document.addEventListener("keyup", (e) => { if (KEY[e.key]) press(KEY[e.key], false); });
+    window.addEventListener("blur", () => { for (const f of [...held]) press(f, false); });
+    ctx.onParam("wind.auto", (on) => { text.textContent = on ? "Pumped for you" : "Hold to tread"; });
+  });
 }

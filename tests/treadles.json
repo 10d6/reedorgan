@@ -1,0 +1,188 @@
+{
+  "patch": "parlor",
+  "params": {
+    "wind.auto": 0
+  },
+  "length": 30,
+  "events": [
+    {
+      "t": 0,
+      "on": 53,
+      "vel": 90
+    },
+    {
+      "t": 0,
+      "on": 60,
+      "vel": 90
+    },
+    {
+      "t": 0,
+      "on": 65,
+      "vel": 90
+    },
+    {
+      "t": 0,
+      "on": 69,
+      "vel": 90
+    },
+    {
+      "t": 1.0,
+      "msg": "treadle.left",
+      "values": [
+        1
+      ]
+    },
+    {
+      "t": 1.6,
+      "msg": "treadle.left",
+      "values": [
+        0
+      ]
+    },
+    {
+      "t": 1.7,
+      "msg": "treadle.right",
+      "values": [
+        1
+      ]
+    },
+    {
+      "t": 2.3,
+      "msg": "treadle.right",
+      "values": [
+        0
+      ]
+    },
+    {
+      "t": 2.4,
+      "msg": "treadle.left",
+      "values": [
+        1
+      ]
+    },
+    {
+      "t": 3.0,
+      "msg": "treadle.left",
+      "values": [
+        0
+      ]
+    },
+    {
+      "t": 3.0999999999999996,
+      "msg": "treadle.right",
+      "values": [
+        1
+      ]
+    },
+    {
+      "t": 3.6999999999999997,
+      "msg": "treadle.right",
+      "values": [
+        0
+      ]
+    },
+    {
+      "t": 3.8,
+      "msg": "treadle.left",
+      "values": [
+        1
+      ]
+    },
+    {
+      "t": 4.4,
+      "msg": "treadle.left",
+      "values": [
+        0
+      ]
+    },
+    {
+      "t": 4.5,
+      "msg": "treadle.right",
+      "values": [
+        1
+      ]
+    },
+    {
+      "t": 5.1,
+      "msg": "treadle.right",
+      "values": [
+        0
+      ]
+    },
+    {
+      "t": 5.199999999999999,
+      "msg": "treadle.left",
+      "values": [
+        1
+      ]
+    },
+    {
+      "t": 5.799999999999999,
+      "msg": "treadle.left",
+      "values": [
+        0
+      ]
+    },
+    {
+      "t": 5.8999999999999995,
+      "msg": "treadle.right",
+      "values": [
+        1
+      ]
+    },
+    {
+      "t": 6.5,
+      "msg": "treadle.right",
+      "values": [
+        0
+      ]
+    },
+    {
+      "t": 6.6,
+      "msg": "treadle.left",
+      "values": [
+        1
+      ]
+    },
+    {
+      "t": 7.199999999999999,
+      "msg": "treadle.left",
+      "values": [
+        0
+      ]
+    },
+    {
+      "t": 29,
+      "off": 53
+    },
+    {
+      "t": 29,
+      "off": 60
+    },
+    {
+      "t": 29,
+      "off": 65
+    },
+    {
+      "t": 29,
+      "off": 69
+    }
+  ],
+  "expect": {
+    "silentAfter": 29.6,
+    "levelAt": [
+      {
+        "t": 0.8,
+        "below": -60
+      },
+      {
+        "t": 6,
+        "above": -35
+      },
+      {
+        "t": 28.5,
+        "below": -55
+      }
+    ]
+  }
+}

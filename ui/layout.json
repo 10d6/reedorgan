@@ -88,10 +88,29 @@
     },
     {
       "title": "Wind",
+      "info": "Two treadles draw air out of a reservoir, and every reed lets some back in. Big chords make it sag until the player catches up.",
       "controls": [
         {
+          "type": "windGauge"
+        },
+        {
+          "type": "treadles"
+        },
+        {
           "param": "wind.pressure",
-          "size": "large"
+          "label": "Pumping",
+          "size": "large",
+          "info": "The wind the automatic player tries to hold: harder pumping is louder, brighter and a touch flat. The reservoir takes a second or two to follow, unless Direct Wind is on."
+        },
+        {
+          "param": "wind.auto",
+          "label": "Automatic",
+          "info": "Someone pumps for you. Turn it off to do it yourself: hold and release the two treadles in turn (or the left and right arrow keys, or your sustain and soft pedals)."
+        },
+        {
+          "param": "wind.direct",
+          "label": "Direct Wind",
+          "info": "Shuts off the reservoir, so the wind follows the feet at once: good for swells with the mod wheel. By foot, you have to keep pumping."
         },
         {
           "param": "swell",
@@ -166,5 +185,13 @@
   ],
   "keyboard": {
     "controllers": false
+  },
+  "enabledWhen": {
+    "wind.pressure": {
+      "when": {
+        "param": "wind.auto"
+      },
+      "why": "Automatic Pumping is off: your feet set the wind."
+    }
   }
 }
