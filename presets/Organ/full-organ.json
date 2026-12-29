@@ -1,0 +1,17 @@
+{
+  "synthkit": 1,
+  "synth": "reed-organ",
+  "patchVersion": 1,
+  "name": "Full Organ",
+  "params": {
+    "stop.subbass": 1,
+    "stop.dolce": 1,
+    "stop.viola": 1,
+    "stop.dulciana": 1,
+    "stop.flute": 1,
+    "stop.vox": 1,
+    "swell": 1,
+    "wind.pressure": 700,
+    "master": -4
+  }
+}

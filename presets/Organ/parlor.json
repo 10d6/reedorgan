@@ -1,0 +1,10 @@
+{
+  "synthkit": 1,
+  "synth": "reed-organ",
+  "patchVersion": 1,
+  "name": "Parlor",
+  "params": {
+    "stop.dolce": 1,
+    "stop.dulciana": 1
+  }
+}

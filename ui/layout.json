@@ -1,12 +1,14 @@
 {
-  "theme": { "accent": "#2457d6" },
+  "theme": { "accent": "#8a4b1f" },
   "sections": [
-    { "title": "Oscillator", "controls": [ { "param": "osc.wave" } ] },
-    { "title": "Filter", "controls": [ { "param": "filter.cutoff", "size": "large" }, { "param": "filter.reso" } ] },
-    { "kit": "env1", "title": "Amp envelope" },
-    { "kit": "lfo1" },
-    { "kit": "modMatrix", "wide": true },
-    { "kit": "voices" }
+    { "title": "Bass stops", "info": "Keys up to B3. A half-drawn stop is softer and slightly flat, as on a real organ.", "controls": [
+      { "param": "stop.subbass" }, { "param": "stop.melodia" }, { "param": "stop.dolce" }, { "param": "stop.viola" } ] },
+    { "title": "Treble stops", "info": "Keys from C4 up. Vox Jubilante is tuned sharp of the Diapason, so the two beat together.", "controls": [
+      { "param": "stop.diapason" }, { "param": "stop.dulciana" }, { "param": "stop.flute" }, { "param": "stop.vox" } ] },
+    { "title": "Wind", "controls": [ { "param": "wind.pressure", "size": "large" }, { "param": "swell", "size": "large" } ] },
+    { "title": "Action and room", "controls": [
+      { "param": "key.touch", "info": "How much a faster key opens its valve faster. It changes the start of a note, never its loudness." },
+      { "param": "reeds.uneven", "info": "Small differences in tuning and level from reed to reed." }, { "param": "room.mix" } ] }
   ],
-  "keyboard": true
+  "keyboard": { "controllers": false }
 }

@@ -1,0 +1,12 @@
+{
+  "synthkit": 1,
+  "synth": "reed-organ",
+  "patchVersion": 1,
+  "name": "Celeste",
+  "params": {
+    "stop.melodia": 0.6,
+    "stop.dolce": 1,
+    "stop.vox": 1,
+    "swell": 0.6
+  }
+}

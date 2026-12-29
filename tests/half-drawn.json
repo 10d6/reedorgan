@@ -1,0 +1,23 @@
+{
+  "patch": "init",
+  "length": 4.5,
+  "events": [
+    {
+      "t": 0,
+      "on": 69,
+      "vel": 90
+    },
+    {
+      "t": 3,
+      "off": 69
+    }
+  ],
+  "expect": {
+    "soundBy": 0.15,
+    "silentAfter": 4.1,
+    "limiterBelow": 1
+  },
+  "params": {
+    "stop.diapason": 0.3
+  }
+}

@@ -18,7 +18,7 @@ permissions:
 
 env:
   SYNTH: reed_organ               # the name given to synthkit_add_synth
-  SCENARIO: tests/chord.json      # rendered in the browser and natively, and compared
+  SCENARIO: tests/hymn-full.json  # rendered in the browser and natively, and compared
 
 jobs:
   native:
@@ -32,6 +32,8 @@ jobs:
       - run: synthkit/tools/ci/deps.sh native
       - name: Build
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build
+      - name: Reed lab (benchmarks, solver, every reed speaks)
+        run: ./build/reed_lab
       - name: Checks (scenarios, presets, sample rates, block sizes, random patches)
         run: ./build/${SYNTH}_render --check . --out renders
       - name: Upload renders

@@ -1,0 +1,11 @@
+{
+  "synthkit": 1,
+  "synth": "reed-organ",
+  "patchVersion": 1,
+  "name": "Bright Hymn",
+  "params": {
+    "stop.viola": 1,
+    "stop.flute": 1,
+    "swell": 0.75
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "synthkit": 1,
+  "synth": "reed-organ",
+  "patchVersion": 1,
+  "name": "Old Parlor at A435",
+  "params": {
+    "stop.dolce": 1,
+    "stop.dulciana": 1,
+    "reeds.uneven": 1,
+    "sk.a4": 435
+  }
+}
