@@ -54,7 +54,7 @@ struct KeyVoice : Voice {
 struct ReedOrgan : Synth {
   std::array<Param, kStops> stops, volumes;
   Param brightness, bloom, letGo, ring, cells;   // the voicer's
-  Param wind, swell, touch, uneven, room, fanStop, fanDepth, fanBeats, pumping, direct, tread, grand, couple[2], forte[2], body, airNoise, actionNoise, footNoise;
+  Param foot[2], wind, swell, touch, uneven, room, fanStop, fanDepth, fanBeats, pumping, direct, tread, grand, couple[2], forte[2], body, airNoise, actionNoise, footNoise;
   MessageId treadle[2];   // from the page: 1 as a foot goes down, 0 as it lifts
   // The kit's own, which it applies to voices; ours are silent, so the reeds follow them (Heard, below).
   Param latch, phraseA, phraseD, phraseS, phraseR, arpOn, arpEnvMode, arpRelease, arpFade, arpRate, keyOn, keyLevel, seqLevel, level;
@@ -72,7 +72,9 @@ struct ReedOrgan : Synth {
     wind = b.add("wind.pressure").name("Pumping").range(0, 900).def(kNormalWind).modulatable().unit("Pa").group("Wind").cc(1);   // what the player holds it at
     pumping = b.add("wind.auto").name("Automatic Pumping").toggle().def(1).group("Wind");
     direct = b.add("wind.direct").name("Direct Wind").toggle().def(0).group("Wind");
-    tread = b.add("wind.tread").name("Treading Speed").range(10, 90).def(36).unit("/min").group("Wind");   // your feet, not the player's
+    // How far down each foot is held. Page, pedals and arrow keys hold one all the way.
+    foot[0] = b.add("wind.left").name("Left Treadle").range(0, 1).def(0).modulatable().group("Wind"); foot[1] = b.add("wind.right").name("Right Treadle").range(0, 1).def(0).modulatable().group("Wind");
+    tread = b.add("wind.tread").name("Treading Speed").range(10, 90).def(36).modulatable().unit("/min").group("Wind");   // your feet, not the player's
     swell = b.add("swell").name("Knee Swell").range(0, 1).def(0.6).modulatable().smoothing(30).group("Grand Organ and swell").cc(11).cc(4);
     touch = b.add("key.touch").name("Touch").range(0, 1).def(0.3).modulatable().group("Action");
     uneven = b.add("reeds.uneven").name("Unevenness").range(0, 1).def(0.4).modulatable().group("Action");
@@ -96,7 +98,7 @@ struct ReedOrgan : Synth {
   void defineModSources(ModSourceBuilder& b) override {
     gauge = b.add("wind.now").name("Wind");   // 0-1 for 0-1000 Pa
     fanGauge = b.add("fan.now").name("Fan Speed");   // 0-1 for 0-25 beats a second
-    footSource[0] = b.add("foot.left").name("Left Treadle"); footSource[1] = b.add("foot.right").name("Right Treadle");
+    footSource[0] = b.add("foot.left").name("Left Foot"); footSource[1] = b.add("foot.right").name("Right Foot");
   }
   void processEvents(EventContext& ctx) override {
     for (auto& m : ctx.messages()) for (std::size_t f = 0; f < 2; ++f) if (m.is(treadle[f])) pageFoot[f] = m.value() > 0.5f;
@@ -317,7 +319,7 @@ struct ReedOrgan : Synth {
     // Tread, then let the fan have its share. It turns whether or not a key is down.
     const float drawnFan = ctx.get(fanStop) < 0.02f ? 0 : ctx.get(fanStop), depth = ctx.get(fanDepth); const double dt = n / ctx.sampleRate();
     Wind::Player who; who.automatic = ctx.on(pumping); who.direct = ctx.on(direct); { const bool now = bank.played(); who.playing = now || playedLast; playedLast = now; } who.aim = ctx.get(wind); who.tread = ctx.get(tread) / 60;
-    for (std::size_t f = 0; f < 2; ++f) who.foot[f] = pageFoot[f] || pedalFoot[f];
+    for (std::size_t f = 0; f < 2; ++f) { const float to = ctx.get(foot[f]); who.swayed = who.swayed || (to > 0 && !pageFoot[f] && !pedalFoot[f]); who.foot[f] = pageFoot[f] || pedalFoot[f] ? 1.0 : double(to); }
     bellows.advance(dt, who, 400 * drawnFan * std::sqrt(bellows.reservoir() / kNormalWind));
     ctx.setSource(gauge, static_cast<float>(std::min(1.0, bellows.reservoir() / 1000)));
     for (std::size_t f = 0; f < 2; ++f) ctx.setSource(footSource[f], static_cast<float>(bellows.foot(int(f))));

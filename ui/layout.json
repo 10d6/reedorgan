@@ -231,6 +231,18 @@
           "param": "wind.tread",
           "label": "Treading",
           "info": "How fast your own feet go down: full strokes a minute with no wind to push against. Slower is smoother and moves less air. The automatic player doesn't use it."
+        },
+        {
+          "param": "wind.left",
+          "label": "Left",
+          "size": "small",
+          "info": "How far down the left treadle is held. It's here to be modulated: with Automatic off, a slow LFO on each treadle, one of them turned the other way, does the pumping. The foot goes there at the Treading speed, so a fast LFO only gets it part of the way."
+        },
+        {
+          "param": "wind.right",
+          "label": "Right",
+          "size": "small",
+          "info": "How far down the right treadle is held."
         }
       ]
     },

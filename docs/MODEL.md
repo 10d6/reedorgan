@@ -142,6 +142,11 @@ arrows, or CC 67 and 64 (soft and sustain pedals). *Treading Speed* is a foot's
 speed in full strokes a minute with no wind to push against; it comes back up
 twice as fast. 36 a minute, in turn, holds a four-part chord.
 
+The *Left* and *Right* treadle controls say how far down each foot is held, so they can
+be modulated; the foot goes there at the treading speed and no faster. Pumping is what
+moves it: held still, at any depth, it draws nothing. Moved this way they're heard only while
+you play, as the automatic player's are.
+
 `reed_lab wind` checks all of this. The player's habits are judgement: nothing
 measured describes how someone pumps.
 

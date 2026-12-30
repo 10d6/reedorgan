@@ -1,0 +1,35 @@
+{
+  "synthkit": 1,
+  "synth": "reed-organ",
+  "patchVersion": 1,
+  "name": "Treadles by LFO",
+  "params": {
+    "stop.dolce": 1,
+    "stop.dulciana": 1,
+    "wind.auto": 0,
+    "wind.direct": 1,
+    "wind.left": 0.5,
+    "wind.right": 0.5,
+    "wind.tread": 60,
+    "lfo1.rate": 0.2,
+    "lfo2.rate": 0.05,
+    "noise.feet": 0.2
+  },
+  "mod": [
+    {
+      "src": "lfo1",
+      "dst": "wind.left",
+      "amt": 0.2
+    },
+    {
+      "src": "lfo1",
+      "dst": "wind.right",
+      "amt": -0.2
+    },
+    {
+      "src": "lfo2",
+      "dst": "wind.tread",
+      "amt": 0.3
+    }
+  ]
+}
