@@ -48,3 +48,9 @@
 .td-watch[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); }
 .td-watch:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .td-watch[hidden] { display: none; }
+/* The stops: each one's volume right under it. On a narrow page there's no room for the row, so each is beside its stop. */
+.controls:has(> [data-params^="stop.bourdon"]) { display: grid; grid-template-columns: 84px 60px 84px 60px; column-gap: 4px; justify-content: start; justify-items: center; align-items: center; }
+@media (min-width: 800px) {
+  .controls:has(> [data-params^="stop.bourdon"]) { grid-template-columns: none; grid-template-rows: auto auto; grid-auto-flow: column; column-gap: 16px; align-items: start; }
+}
+@media (max-width: 799px) { .controls:has(> [data-params^="stop.bourdon"]) > .ctl-knob { width: 60px; min-width: 0; } }

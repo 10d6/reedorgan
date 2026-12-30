@@ -5,7 +5,7 @@
   "sections": [
     {
       "title": "Bass stops",
-      "info": "Keys up to B3. Click a stop to draw it or push it in, or drag it part way. A half-drawn stop is softer and slightly flat, as on a real organ. Bourdon is a flute an octave below the keys; Sub-Bass covers only the lowest 13 keys, with more bite. I Forte props the bass half of the swell open.",
+      "info": "Keys up to B3. Click a stop to draw it or push it in, or drag it part way. A half-drawn stop is softer and slightly flat, as on a real organ. Bourdon is a flute an octave below the keys; Sub-Bass covers only the lowest 13 keys, with more bite. I Forte props the bass half of the swell open. The small knob under each stop sets how loud it is without changing its tone or pitch, which no real organ can do.",
       "controls": [
         {
           "type": "drawknob",
@@ -14,10 +14,20 @@
           ]
         },
         {
+          "param": "volume.bourdon.bass",
+          "label": "Volume",
+          "size": "small"
+        },
+        {
           "type": "drawknob",
           "params": [
             "stop.subbass"
           ]
+        },
+        {
+          "param": "volume.subbass",
+          "label": "Volume",
+          "size": "small"
         },
         {
           "type": "drawknob",
@@ -26,10 +36,20 @@
           ]
         },
         {
+          "param": "volume.melodia",
+          "label": "Volume",
+          "size": "small"
+        },
+        {
           "type": "drawknob",
           "params": [
             "stop.dolce"
           ]
+        },
+        {
+          "param": "volume.dolce",
+          "label": "Volume",
+          "size": "small"
         },
         {
           "type": "drawknob",
@@ -38,41 +58,15 @@
           ]
         },
         {
+          "param": "volume.viola",
+          "label": "Volume",
+          "size": "small"
+        },
+        {
           "type": "drawknob",
           "params": [
             "stop.forte1"
           ]
-        }
-      ]
-    },
-    {
-      "title": "Bass volumes",
-      "info": "How loud each stop is, without changing its tone or pitch. Not something a real organ has. The other way to soften a stop is to draw it part way, which also flattens it a little.",
-      "controls": [
-        {
-          "param": "volume.bourdon.bass",
-          "label": "Bourdon",
-          "size": "small"
-        },
-        {
-          "param": "volume.subbass",
-          "label": "Sub-Bass",
-          "size": "small"
-        },
-        {
-          "param": "volume.melodia",
-          "label": "Melodia",
-          "size": "small"
-        },
-        {
-          "param": "volume.dolce",
-          "label": "Dolce",
-          "size": "small"
-        },
-        {
-          "param": "volume.viola",
-          "label": "Viola",
-          "size": "small"
         }
       ]
     },
@@ -87,10 +81,20 @@
           ]
         },
         {
+          "param": "volume.bourdon.treble",
+          "label": "Volume",
+          "size": "small"
+        },
+        {
           "type": "drawknob",
           "params": [
             "stop.diapason"
           ]
+        },
+        {
+          "param": "volume.diapason",
+          "label": "Volume",
+          "size": "small"
         },
         {
           "type": "drawknob",
@@ -99,10 +103,20 @@
           ]
         },
         {
+          "param": "volume.melodia.treble",
+          "label": "Volume",
+          "size": "small"
+        },
+        {
           "type": "drawknob",
           "params": [
             "stop.dulciana"
           ]
+        },
+        {
+          "param": "volume.dulciana",
+          "label": "Volume",
+          "size": "small"
         },
         {
           "type": "drawknob",
@@ -111,51 +125,26 @@
           ]
         },
         {
+          "param": "volume.flute",
+          "label": "Volume",
+          "size": "small"
+        },
+        {
           "type": "drawknob",
           "params": [
             "stop.vox"
           ]
         },
         {
+          "param": "volume.vox",
+          "label": "Volume",
+          "size": "small"
+        },
+        {
           "type": "drawknob",
           "params": [
             "stop.forte2"
           ]
-        }
-      ]
-    },
-    {
-      "title": "Treble volumes",
-      "controls": [
-        {
-          "param": "volume.bourdon.treble",
-          "label": "Bourdon",
-          "size": "small"
-        },
-        {
-          "param": "volume.diapason",
-          "label": "Diapason",
-          "size": "small"
-        },
-        {
-          "param": "volume.melodia.treble",
-          "label": "Melodia",
-          "size": "small"
-        },
-        {
-          "param": "volume.dulciana",
-          "label": "Dulciana",
-          "size": "small"
-        },
-        {
-          "param": "volume.flute",
-          "label": "Flute",
-          "size": "small"
-        },
-        {
-          "param": "volume.vox",
-          "label": "Vox Jubilante",
-          "size": "small"
         }
       ]
     },
@@ -396,6 +385,12 @@
             },
             {
               "kit": "lfo2"
+            },
+            {
+              "kit": "lfo3"
+            },
+            {
+              "kit": "lfo4"
             },
             {
               "kit": "shape1"
