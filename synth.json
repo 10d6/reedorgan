@@ -16,7 +16,7 @@
     "fxBypass": true,
     "multi": true,
     "modSlots": 12,
-    "standardLfos": 2,
+    "standardLfos": 4,
     "shapes": 2,
     "arp": true,
     "counter": false,
