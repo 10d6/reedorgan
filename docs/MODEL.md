@@ -5,7 +5,7 @@ KB = the [reed organ knowledge base](https://github.com/10d6/instrument-research
 ## 1. The parts
 
 Feet → reservoir → chest, and keys and stops → how far each reed's pallet is
-lifted → **226 reeds on one wind pressure**, whose flow draws that pressure down →
+lifted → **317 reeds on one wind pressure**, whose flow draws that pressure down →
 four groups across the keyboard, filtered down to the output rate → fan, swell
 and room.
 
@@ -50,13 +50,13 @@ stable at any gap. Four reeds at a time; only sounding reeds take a slot.
 Against Runge-Kutta in double precision (`reed_lab solver`): within 0.02 cents,
 0.03 dB in level and 0.25 dB in the second harmonic, from F0 to F7. Aliasing
 below 16 kHz is about -77 dB. Cost on a 2.1 GHz Xeon: about 3 % of a core for 24
-reeds and a quarter of a core for all 226.
+reeds and two fifths of a core for all 317.
 
 ## 4. The reeds (`src/reed/Scale.h`)
 
 `design.cpp` searched at 29 pitches for sizes that speak at 400, 600 and 900 Pa
 in about 15 cycles, preferring Milne's sizes. The scale is smooth curves through
-those. All 226 speak (`reed_lab scale`).
+those. All 317 speak (`reed_lab scale`).
 
 | | F1 | C4 | F6 |
 |---|---|---|---|
@@ -94,7 +94,9 @@ as speed squared, rubbing bearings; pushed in, a brake and a weight that parks i
 edge-on. At 600 Pa it gives 5.25 beats a second, two a turn, like the one rebuilt
 paddle on record. It gives 4.3 at 300 Pa and 5.9 at 900: at most 1.41 times the
 speed for twice the air. It takes about 2.3 s to get going and 1 to 3 to stop. A
-stop drawn half way gives 3.4; under about an eighth it doesn't turn.
+stop drawn half way gives 3.4; under about an eighth it doesn't turn. *Beats* goes up to
+20, faster than any we know of; above 5.25 the motor, brake and weight grow with it, so it
+starts and stops as quickly.
 
 What it covers loses mostly highs and a little level. At the default depth, treble
 above 2 kHz swings about 7 dB and the lows about 3. **The depth is by ear:** nothing
@@ -140,6 +142,11 @@ arrows, or CC 67 and 64 (soft and sustain pedals). *Treading Speed* is a foot's
 speed in full strokes a minute with no wind to push against; it comes back up
 twice as fast. 36 a minute, in turn, holds a four-part chord.
 
+The *Left* and *Right* treadle controls say how far down each foot is held, so they can
+be modulated; the foot goes there at the treading speed and no faster. Pumping is what
+moves it: held still, at any depth, it draws nothing. Moved this way they're heard only while
+you play, as the automatic player's are.
+
 `reed_lab wind` checks all of this. The player's habits are judgement: nothing
 measured describes how someone pumps.
 
@@ -157,12 +164,24 @@ drawn further. Part way it's a crescendo, since barely open reeds don't speak ye
 It leaves the couplers and the Vox Humana alone. The real lever springs back; here
 it stays where it's put, except on a pedal (CC 66).
 
+**Stop volumes** (-24 to +12 dB) are not an organ's. They scale what a stop's reeds
+send out and leave their wind, pitch and tone alone; the hiss goes with them. Like the
+stops, each note can have its own.
+
 ## 8. Cells, swell and case (`src/Case.h`)
 
 **Cells.** Each reed sits in a short tube, closed behind it and open in front, which
 adds 6 dB around its own quarter-wave pitch: 1.1 kHz at F1, about 2 kHz at C4, 3.4
 kHz at F6. Lengths follow real tongues (KB §2.4) plus the frame. Fuller stops have
 longer cells, the Vox Jubilante shorter. How strongly a cell rings is a guess.
+
+**Flutes.** The treble Melodia (30 reeds) and the Bourdon 16' (61) are flute stops (KB
+§2.3; Milne's typical organ has both). Wide, curved, twisted tongues alone sounded
+almost like the Diapason, so each speaks into a wooden *qualifying tube* instead of a
+plain cell, as builders did to take off the metallic edge. It's a low-pass at 1.7 to 1.9
+times the note that lets some edge by; harmonics 4 to 16 come out 11 to 25 dB lower
+than the Diapason's at C4. One tube per reed and its strength are our choices: real ones
+served two to six reeds. The bass Melodia is unchanged, and the Diapason continues its row.
 
 **Swell.** Two lids, split at middle C. Shut, thin wood and gaps let lows through and
 stop most highs. From shut to open is 6 dB, and about 14 dB above 2 kHz: modest, as
@@ -176,7 +195,32 @@ gentle roll-off above 5 kHz stands for cloth, felt and sound that comes out from
 under the hands. The dimensions are typical ones, not a particular organ's, and the
 damping is a guess: no open measurement of a reed organ's case exists.
 
-## 9. Noises (`src/Noises.h`)
+## 9. Voicing
+
+Controls for what a voicer settled and nobody has written down. As they come they
+change nothing, bit for bit.
+
+**Why not the reeds themselves.** Measured on every fifth reed: a softer or closer fit
+(0.4 to 2 times) moves harmonics 6-12 by under 2 dB, and doubling the bend by 1 to 5,
+unevenly, while reeds slow down and drift. So the reeds stay, and a filter after each
+one splits off its upper harmonics (two poles, from twice its pitch plus 300 Hz).
+
+- **Brightness:** those harmonics' level, 12 dB down to 12 up. Going up, the corner
+  climbs too, or it would only be louder. The tone's centre moves from about 0.6 to
+  1.4-2 times; loudness is held to about 1 dB (1.8 at the very top). Each note can have
+  its own.
+- **Bloom:** they wait for the tongue. Their level follows the fourth power of its
+  swing against its full swing at 600 Pa (`kSwing`, from `reed_lab tune`). At full, as
+  the fundamental comes up, harmonics 6-12 are 16 dB down, then 11 and 8 at 20 ms steps;
+  the harmonium's are 20, 11 and 5. By itself a reed has 7, 5 and 4. Less wind darkens
+  the tone as well. The law is ours; only its result is fitted.
+- **Release:** the pallet's travel, 10 to 500 ms (45).
+- **Ring On:** the shut-in reed's ring, from a third to three times as long and from
+  silent to twice as loud. A long one is also faded out, since leaking air would keep it
+  going at -74 dB.
+- **Cell Ring:** the cells' resonance, from none to 12 dB more. Not the flutes' tubes.
+
+## 10. Noises (`src/Noises.h`)
 
 | | What | Level |
 |---|---|---|
@@ -190,7 +234,7 @@ it rings there. The automatic player's feet are heard only while reeds are using
 wind; resting, it tops up the leaks in silence. A stop that a patch sets while
 loading makes no noise. Each control is off at zero and 12 dB up at full.
 
-## 10. Arpeggiator, sequencer and modulation
+## 11. Arpeggiator, sequencer and modulation
 
 The kit's, not an organ's. It shapes voices, and ours are silent, so each voice tells
 the reeds what would have been done to it (`KeyVoice::render`): pitch, level, and the
@@ -210,7 +254,7 @@ stops as that note has them. Off, the sound is unchanged to the last bit.
 - The right treadle is CC 64, which the kit would take as holding the arpeggiator's
   keys; it isn't passed on while that plays.
 
-## 11. Known limits
+## 12. Known limits
 
 - **It starts on too little wind:** the published reed sounds at 100 Pa; measured
   reeds need about 200.
@@ -228,7 +272,7 @@ stops as that note has them. Off, the sound is unchanged to the last bit.
 - **Tone is unverified.** Nothing measured says how bright an American organ's
   reeds are; that needs a recording.
 
-## 12. Tried, not kept
+## 13. Tried, not kept
 
 - The KB's reed sizes (its §2.4): the lowest F and the top octave never spoke.
 - A scale designed for 24-cycle attacks: half as quick as the harmonium.

@@ -5,8 +5,14 @@
   "sections": [
     {
       "title": "Bass stops",
-      "info": "Keys up to B3. Click a stop to draw it or push it in, or drag it part way. A half-drawn stop is softer and slightly flat, as on a real organ. I Forte props the bass half of the swell open.",
+      "info": "Keys up to B3. Click a stop to draw it or push it in, or drag it part way. A half-drawn stop is softer and slightly flat, as on a real organ. Bourdon is a flute an octave below the keys; Sub-Bass covers only the lowest 13 keys, with more bite. I Forte props the bass half of the swell open.",
       "controls": [
+        {
+          "type": "drawknob",
+          "params": [
+            "stop.bourdon.bass"
+          ]
+        },
         {
           "type": "drawknob",
           "params": [
@@ -40,13 +46,56 @@
       ]
     },
     {
+      "title": "Bass volumes",
+      "info": "How loud each stop is, without changing its tone or pitch. Not something a real organ has. The other way to soften a stop is to draw it part way, which also flattens it a little.",
+      "controls": [
+        {
+          "param": "volume.bourdon.bass",
+          "label": "Bourdon",
+          "size": "small"
+        },
+        {
+          "param": "volume.subbass",
+          "label": "Sub-Bass",
+          "size": "small"
+        },
+        {
+          "param": "volume.melodia",
+          "label": "Melodia",
+          "size": "small"
+        },
+        {
+          "param": "volume.dolce",
+          "label": "Dolce",
+          "size": "small"
+        },
+        {
+          "param": "volume.viola",
+          "label": "Viola",
+          "size": "small"
+        }
+      ]
+    },
+    {
       "title": "Treble stops",
-      "info": "Keys from C4 up. Vox Jubilante is tuned sharp of the Diapason, so the two beat together. II Forte props the treble half of the swell open.",
+      "info": "Keys from C4 up. Diapason carries on the bass Melodia's own row of reeds; the Melodia here is a separate, rounder flute. Bourdon is a flute an octave below the keys. Vox Jubilante is tuned sharp of the Diapason, so the two beat together. II Forte props the treble half of the swell open.",
       "controls": [
         {
           "type": "drawknob",
           "params": [
+            "stop.bourdon.treble"
+          ]
+        },
+        {
+          "type": "drawknob",
+          "params": [
             "stop.diapason"
+          ]
+        },
+        {
+          "type": "drawknob",
+          "params": [
+            "stop.melodia.treble"
           ]
         },
         {
@@ -72,6 +121,41 @@
           "params": [
             "stop.forte2"
           ]
+        }
+      ]
+    },
+    {
+      "title": "Treble volumes",
+      "controls": [
+        {
+          "param": "volume.bourdon.treble",
+          "label": "Bourdon",
+          "size": "small"
+        },
+        {
+          "param": "volume.diapason",
+          "label": "Diapason",
+          "size": "small"
+        },
+        {
+          "param": "volume.melodia.treble",
+          "label": "Melodia",
+          "size": "small"
+        },
+        {
+          "param": "volume.dulciana",
+          "label": "Dulciana",
+          "size": "small"
+        },
+        {
+          "param": "volume.flute",
+          "label": "Flute",
+          "size": "small"
+        },
+        {
+          "param": "volume.vox",
+          "label": "Vox Jubilante",
+          "size": "small"
         }
       ]
     },
@@ -147,6 +231,18 @@
           "param": "wind.tread",
           "label": "Treading",
           "info": "How fast your own feet go down: full strokes a minute with no wind to push against. Slower is smoother and moves less air. The automatic player doesn't use it."
+        },
+        {
+          "param": "wind.left",
+          "label": "Left",
+          "size": "small",
+          "info": "How far down the left treadle is held. It's here to be modulated: with Automatic off, a slow LFO on each treadle, one of them turned the other way, does the pumping. The foot goes there at the Treading speed, so a fast LFO only gets it part of the way."
+        },
+        {
+          "param": "wind.right",
+          "label": "Right",
+          "size": "small",
+          "info": "How far down the right treadle is held."
         }
       ]
     },
@@ -201,6 +297,32 @@
         },
         {
           "param": "room.mix"
+        }
+      ]
+    },
+    {
+      "title": "Voicing",
+      "info": "What the person who voiced the reeds would have settled, and what we can only guess at. As they come, these are our best estimate.",
+      "controls": [
+        {
+          "param": "voice.brightness",
+          "info": "How much of the reeds' edge comes through. Nobody has published how bright these organs were. It can differ from note to note: try Velocity on it in Modulation."
+        },
+        {
+          "param": "voice.bloom",
+          "info": "How much a note starts pure and brightens as its reed gets going. At zero the reeds do only what they do by themselves. Slow low reeds show it most. Less wind darkens the tone too."
+        },
+        {
+          "param": "voice.release",
+          "info": "How long a let-go key's valve takes to shut. The note is gone before it's fully closed."
+        },
+        {
+          "param": "voice.ring",
+          "info": "How long, and how loudly, a reed rings on behind its shut valve."
+        },
+        {
+          "param": "voice.cells",
+          "info": "How strongly the small chamber each reed sits in colours its sound. The flutes, Bourdon and treble Melodia, have wooden tubes instead and don't change."
         }
       ]
     },
@@ -291,6 +413,18 @@
             },
             {
               "param": "stop.vox",
+              "size": "small"
+            },
+            {
+              "param": "stop.melodia.treble",
+              "size": "small"
+            },
+            {
+              "param": "stop.bourdon.bass",
+              "size": "small"
+            },
+            {
+              "param": "stop.bourdon.treble",
               "size": "small"
             },
             {

@@ -1,0 +1,19 @@
+{
+  "synthkit": 1,
+  "synth": "reed-organ",
+  "patchVersion": 1,
+  "name": "Touch Brightens",
+  "params": {
+    "stop.dolce": 0.6,
+    "voice.brightness": -0.6,
+    "voice.bloom": 0.9,
+    "swell": 0.6
+  },
+  "mod": [
+    {
+      "src": "velocity",
+      "dst": "voice.brightness",
+      "amt": 0.6
+    }
+  ]
+}

@@ -27,6 +27,9 @@ struct ReedSpec {
   double Kp = 2.6;          // loss through the pallet hole
   double hole = 2.0e-4;     // pallet hole area, m2
   double cellHz = 0;        // its cell's own resonance, a tube closed at the reed and open at the mouth (0: no cell)
+  double tubeHz = 0;        // a qualifying tube instead: a wooden pipe that everything passes through (0: none)
+  double swing = 1e-3;      // how far its tip swings to each side at 600 Pa: a full voice (Tuning.h)
+  double tubeEdge = 0;      // how much of the reed's edge still gets past it
 };
 
 }  // namespace reed

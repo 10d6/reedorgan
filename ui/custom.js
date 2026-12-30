@@ -44,7 +44,7 @@ export function register(sk) {
   // A stop.
   sk.widget("drawknob", (el, ctx) => {
     const id = ctx.spec.params[0], name = ctx.param(id).name;
-    const foot = name.match(/^(.*?)\s*(\d+')$/), words = foot ? foot[1] : name;
+    const foot = name.replace(/ \((bass|treble)\)$/, "").match(/^(.*?)\s*(\d+')$/), words = foot ? foot[1] : name;
     el.classList.add("drawknob");
     const knob = document.createElement("div"), stem = document.createElement("i"), face = document.createElement("b"), label = document.createElement("span");
     knob.className = "dk"; label.textContent = words; face.append(label);
@@ -78,7 +78,7 @@ export function register(sk) {
   };
   // In inches of water, as an organ builder reads it.
   sk.widget("windGauge", (el, ctx) => gauge(el, ctx, { source: "wind.now", label: "Wind", full: 4, step: 1, per: 1000 / 249, words: (v) => v.toFixed(1) + " in. of water" }));
-  sk.widget("fanGauge", (el, ctx) => { el.classList.add("small"); gauge(el, ctx, { source: "fan.now", label: "Fan speed", full: 8, step: 2, per: 10, words: (v) => (v < 0.05 ? "Still" : v.toFixed(1) + " a second") }); });
+  sk.widget("fanGauge", (el, ctx) => { el.classList.add("small"); gauge(el, ctx, { source: "fan.now", label: "Fan speed", full: 20, step: 5, per: 25, words: (v) => (v < 0.05 ? "Still" : v.toFixed(1) + " a second") }); });
 
   // The treadles. Hold one to tread; they also show the automatic player's feet.
   sk.widget("treadles", (el, ctx) => {

@@ -2,7 +2,7 @@
 
 An American parlour reed organ (pump organ) as a synth: a VST3/AU plugin and a
 page in the browser, built on [synthkit](https://github.com/10d6/synthkit).
-There are no samples or wavetables. Each of its 226 reeds is simulated: a brass
+There are no samples or wavetables. Each of its 317 reeds is simulated: a brass
 tongue swinging through a slot, driven by the air it lets through.
 
 It follows an Estey-style instrument of about 1880-1900: five octaves (F1-F6),
@@ -13,11 +13,18 @@ stops split at middle C.
 | 8' | Melodia | Diapason |
 | 8' | Dolce | Dulciana |
 | 4' | Viola | Flute |
+| 8' flute | | Melodia |
 | 8' celeste | | Vox Jubilante |
+| 16' flute | Bourdon | Bourdon |
 | 16' | Sub-Bass (lowest 13 keys) | |
 
 The **Vox Humana** is a paddle turned by the wind in front of the reeds: a slow
 tremolo that takes a couple of seconds to get going.
+
+Each stop also has a **volume**, which no real organ has.
+
+A **Voicing** panel sets what a voicer would have, and we can only estimate: brightness,
+bloom, release, how long reeds ring on, and how much their cells colour them.
 
 Click a stop to draw it or push it in, or drag it part way. Low notes take a moment to speak and high ones start at once, as real reeds do.
 Key speed changes how a note starts, not how loud it is.
