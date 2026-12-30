@@ -1,0 +1,27 @@
+{
+  "synthkit": 1,
+  "synth": "reed-organ",
+  "patchVersion": 1,
+  "name": "Lean In to Sing",
+  "params": {
+    "stop.melodia": 0,
+    "stop.diapason": 0,
+    "stop.dolce": 1,
+    "stop.melodia.treble": 1,
+    "stop.bourdon.bass": 1,
+    "stop.dulciana": 1,
+    "scoop.depth": 40,
+    "scoop.on": 1,
+    "vib.depth": 28,
+    "vib.delay": 2.5,
+    "vib.natural": 0.6,
+    "vib.colour": 0.5
+  },
+  "mod": [
+    {
+      "src": "aftertouch",
+      "dst": "vib.delay",
+      "amt": -1
+    }
+  ]
+}

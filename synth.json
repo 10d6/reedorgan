@@ -6,7 +6,7 @@
   "pluginCode": "Reed",
   "vendorCode": "Tend",
   "patchVersion": 1,
-  "categories": ["Organ", "Motion"],
+  "categories": ["Organ", "Motion", "Expression"],
   "features": {
     "voices": 61,
     "voiceModes": ["poly"],

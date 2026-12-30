@@ -29,6 +29,9 @@ bloom, release, how long reeds ring on, and how much their cells colour them.
 An **Age** panel wears it out: dirt, leaks, buzzing reeds, notes that bleed into their
 neighbours, and creaks.
 
+An **Expression** tab makes it sing: notes that scoop up into pitch, and a vibrato that
+grows in on held notes. The idea and the details come from Parlour.
+
 Click a stop to draw it or push it in, or drag it part way. Low notes take a moment to speak and high ones start at once, as real reeds do.
 Key speed changes how a note starts, not how loud it is.
 

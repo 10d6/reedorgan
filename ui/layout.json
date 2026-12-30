@@ -480,6 +480,105 @@
               "kit": "shape2"
             }
           ]
+        },
+        {
+          "title": "Expression",
+          "sections": [
+            {
+              "title": "Scoop",
+              "wide": true,
+              "info": "A note starts below its pitch and slides up into it, as singers, horns and blues harmonicas do. It lands exactly in tune. Every reed on the key bends together, coupled octaves too. No real organ can do this.",
+              "controls": [
+                {
+                  "param": "scoop.depth",
+                  "label": "Scoop",
+                  "info": "How far below its pitch a note starts. 100 cents is a semitone.",
+                  "size": "large"
+                },
+                {
+                  "param": "scoop.time",
+                  "label": "Time",
+                  "info": "How long the slide takes. Low notes take longer if their reeds need it, so pitch and tone arrive together."
+                },
+                {
+                  "param": "scoop.on",
+                  "label": "Scoop on",
+                  "info": "Top voice: only the highest key you hold, so a melody bends over steady chords. Leaps up: only when the melody jumps a minor third or more. By velocity: harder is deeper. Accents: only notes struck at or past Crossover.",
+                  "type": "menu"
+                },
+                {
+                  "param": "scoop.cross",
+                  "label": "Crossover",
+                  "info": "For Accents: how hard a note must be struck to scoop.",
+                  "enabledWhen": {
+                    "when": {
+                      "param": "scoop.on",
+                      "is": "Accents"
+                    },
+                    "why": "Only used when Scoop on is set to Accents."
+                  }
+                },
+                {
+                  "param": "scoop.curve",
+                  "label": "Curve",
+                  "info": "Ease in moves fastest at first and settles. S-curve holds low a moment, then rises. Late snap stays low longest and flicks up into the note.",
+                  "type": "segmented"
+                }
+              ]
+            },
+            {
+              "title": "Vibrato",
+              "wide": true,
+              "info": "It waits for the note to settle, then grows, as a singer's does: short notes stay plain and long ones bloom.",
+              "controls": [
+                {
+                  "param": "vib.depth",
+                  "label": "Vibrato",
+                  "info": "How far the pitch swings each way.",
+                  "size": "large"
+                },
+                {
+                  "param": "vib.rate",
+                  "label": "Rate"
+                },
+                {
+                  "param": "vib.delay",
+                  "label": "Delay",
+                  "info": "How long a note is held before its vibrato begins, counted from when a scoop lands. At the top (2.5 s) it never begins by itself. Try that with Aftertouch routed to it at -100%: press into a held key and it starts to sing."
+                },
+                {
+                  "param": "vib.fade",
+                  "label": "Fade in",
+                  "info": "How long the vibrato takes to grow."
+                },
+                {
+                  "param": "vib.on",
+                  "label": "Vibrato on",
+                  "info": "Top voice: the highest key you hold, moving to each new top note as the old one's fades.",
+                  "type": "segmented"
+                },
+                {
+                  "param": "vib.natural",
+                  "label": "Natural",
+                  "info": "A voice is never quite even: the vibrato starts a little slow, and its speed and width wander."
+                },
+                {
+                  "param": "vib.colour",
+                  "label": "Colour",
+                  "info": "Brightens the tone as the pitch rises and darkens it as it falls, like harmonics sliding past the resonances of a mouth."
+                }
+              ]
+            },
+            {
+              "title": "Pitch wheel",
+              "controls": [
+                {
+                  "param": "bendRange",
+                  "label": "Bend range"
+                }
+              ]
+            }
+          ]
         }
       ]
     }
