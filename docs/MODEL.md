@@ -95,7 +95,7 @@ edge-on. At 600 Pa it gives 5.25 beats a second, two a turn, like the one rebuil
 paddle on record. It gives 4.3 at 300 Pa and 5.9 at 900: at most 1.41 times the
 speed for twice the air. It takes about 2.3 s to get going and 1 to 3 to stop. A
 stop drawn half way gives 3.4; under about an eighth it doesn't turn. *Beats* goes up to
-12, faster than any we know of; above 5.25 the motor, brake and weight grow with it, so it
+20, faster than any we know of; above 5.25 the motor, brake and weight grow with it, so it
 starts and stops as quickly.
 
 What it covers loses mostly highs and a little level. At the default depth, treble
@@ -158,6 +158,10 @@ their own wind.
 drawn further. Part way it's a crescendo, since barely open reeds don't speak yet.
 It leaves the couplers and the Vox Humana alone. The real lever springs back; here
 it stays where it's put, except on a pedal (CC 66).
+
+**Stop volumes** (-24 to +12 dB) are not an organ's. They scale what a stop's reeds
+send out and leave their wind, pitch and tone alone; the hiss goes with them. Like the
+stops, each note can have its own.
 
 ## 8. Cells, swell and case (`src/Case.h`)
 

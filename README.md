@@ -21,6 +21,8 @@ stops split at middle C.
 The **Vox Humana** is a paddle turned by the wind in front of the reeds: a slow
 tremolo that takes a couple of seconds to get going.
 
+Each stop also has a **volume**, which no real organ has.
+
 Click a stop to draw it or push it in, or drag it part way. Low notes take a moment to speak and high ones start at once, as real reeds do.
 Key speed changes how a note starts, not how loud it is.
 

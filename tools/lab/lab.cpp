@@ -85,7 +85,7 @@ static void speed() {
 static void fan() {
   std::puts("Fan tremolo (a rebuilt one: 5.25 beats/s; twice the air, at most 1.41 times the speed):");
   double at[3]; int n = 0; const double dt = 32 / 48000.0;
-  for (double set : {2.5, 8., 12.}) {   // the slowest and faster than any real one: as quick to start and stop, and it still parks
+  for (double set : {2.5, 8., 12., 20.}) {   // the slowest and faster than any real one: as quick to start and stop, and it still parks
     double up = 0, stop = 0, slowest = 0; bool parks = true; Fan f; f.reset();
     for (double t = 0; t < 10; t += dt) { f.advance(dt, 1, 600, set); if (up == 0 && f.beats() > 0.9 * set) up = t; } const double got = f.beats();
     for (int i = 0; i < 400; ++i) { for (int k = 0; k < 7; ++k) f.advance(dt, 1, 600, set); Fan g = f; stop = 0; for (double t = 0; t < 6; t += dt) { g.advance(dt, 0, 600, set); if (stop == 0 && g.still()) stop = t; } parks = parks && g.still() && g.cover(3) < 0.01f; slowest = std::max(slowest, stop); }

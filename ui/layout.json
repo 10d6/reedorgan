@@ -46,6 +46,37 @@
       ]
     },
     {
+      "title": "Bass volumes",
+      "info": "How loud each stop is, without changing its tone or pitch. Not something a real organ has. The other way to soften a stop is to draw it part way, which also flattens it a little.",
+      "controls": [
+        {
+          "param": "volume.bourdon.bass",
+          "label": "Bourdon",
+          "size": "small"
+        },
+        {
+          "param": "volume.subbass",
+          "label": "Sub-Bass",
+          "size": "small"
+        },
+        {
+          "param": "volume.melodia",
+          "label": "Melodia",
+          "size": "small"
+        },
+        {
+          "param": "volume.dolce",
+          "label": "Dolce",
+          "size": "small"
+        },
+        {
+          "param": "volume.viola",
+          "label": "Viola",
+          "size": "small"
+        }
+      ]
+    },
+    {
       "title": "Treble stops",
       "info": "Keys from C4 up. Diapason carries on the bass Melodia's own row of reeds; the Melodia here is a separate, rounder flute. Bourdon is a flute an octave below the keys. Vox Jubilante is tuned sharp of the Diapason, so the two beat together. II Forte props the treble half of the swell open.",
       "controls": [
@@ -90,6 +121,41 @@
           "params": [
             "stop.forte2"
           ]
+        }
+      ]
+    },
+    {
+      "title": "Treble volumes",
+      "controls": [
+        {
+          "param": "volume.bourdon.treble",
+          "label": "Bourdon",
+          "size": "small"
+        },
+        {
+          "param": "volume.diapason",
+          "label": "Diapason",
+          "size": "small"
+        },
+        {
+          "param": "volume.melodia.treble",
+          "label": "Melodia",
+          "size": "small"
+        },
+        {
+          "param": "volume.dulciana",
+          "label": "Dulciana",
+          "size": "small"
+        },
+        {
+          "param": "volume.flute",
+          "label": "Flute",
+          "size": "small"
+        },
+        {
+          "param": "volume.vox",
+          "label": "Vox Jubilante",
+          "size": "small"
         }
       ]
     },
