@@ -17,6 +17,7 @@
     "vib.natural": 0.95,
     "vib.colour": 0.75,
     "voice.bloom": 0.6,
-    "room.mix": 0.4
+    "room.mix": 0.4,
+    "key.volume": 0.4
   }
 }

@@ -220,6 +220,22 @@ one splits off its upper harmonics (two poles, from twice its pitch plus 300 Hz)
   going at -74 dB.
 - **Cell Ring:** the cells' resonance, from none to 12 dB more. Not the flutes' tubes.
 
+### Level and touch
+
+How hard a key is pressed doesn't change a reed organ's loudness: the stops, swell and wind do.
+**Touch Volume** (`key.volume`, 0 by default) adds what the real one lacks. A note's level is
+multiplied by (velocity / 127) ^ (2 x Touch Volume), never below -40 dB, so the hardest touch is
+always full and the knob only makes notes softer. At 0.5, velocity 64 is 6 dB down; at 1, 12 dB.
+Coupled notes follow the key that was played. It is a choice, not a measurement. The
+Expression presets use 0.4-0.6.
+
+The whole output is halved (`kOutput`, -6 dB) after the case, so nothing inside the model
+changes. Before that, *Full Organ* with eight notes peaked 3 dB over full scale, held back only
+by synthkit's limiter. Now ten notes at the hardest touch peak at -5.4 dBFS in the loudest
+preset, and at about -3 with Grand Organ, both couplers, the swell open and extra wind. Reeds'
+peaks often coincide, so peaks stand 10-15 dB above the average level. Every stop volume
+raised to +12 dB with all of that still reaches the limiter.
+
 ## 10. Age
 
 The faults are Milne's and today's restorers' (KB §2.7); nobody has measured them, so

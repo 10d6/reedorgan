@@ -20,6 +20,7 @@ using namespace sk;
 
 namespace {
 constexpr double kNormalWind = 600;      // Pa: what the tuning table is for
+constexpr float kOutput = 0.5f;           // everything, last of all: room for full organ under 0 dBFS
 constexpr float kLevel = 1.1e-7f;        // flow's rate of change (mL/s per s) -> output
 constexpr float kEdge = 12;               // Brightness at full: dB on the upper harmonics
 constexpr float kRelease = 0.045f;        // a let-go pallet's whole travel, s
@@ -56,6 +57,7 @@ struct KeyVoice : Voice {
 
 struct ReedOrgan : Synth {
   std::array<Param, kStops> stops, volumes;
+  Param touchVolume;
   Param scoopDepth, scoopTime, scoopOn, scoopCurve, scoopCross, vibWidth, vibRate, vibDelay, vibFade, vibOn, vibNatural, vibColour;   // Expression
   Param age, dirt, leaks, buzz, bleed, creaks;
   Param brightness, bloom, letGo, ring, cells;   // the voicer's
@@ -102,6 +104,7 @@ struct ReedOrgan : Synth {
     buzz = b.add("age.buzz").name("Buzz").range(0, 1).def(0).modulatable().group("Age");
     bleed = b.add("age.bleed").name("Bleed").range(0, 1).def(0).modulatable().group("Age");
     creaks = b.add("age.creaks").name("Creaks").range(0, 1).def(0).modulatable().group("Age");
+    touchVolume = b.add("key.volume").name("Touch Volume").range(0, 1).def(0).modulatable().group("Action");
     scoopDepth = b.add("scoop.depth").name("Scoop").range(0, 200).def(0).unit("ct").modulatable().group("Expression");
     scoopTime = b.add("scoop.time").name("Scoop Time").range(0.04f, 0.3f).def(0.12f).unit("s").modulatable().group("Expression");
     scoopOn = b.add("scoop.on").name("Scoop On").choices({"Top voice", "Top voice, leaps up", "Every note", "Every note, by velocity", "Accents"}).group("Expression");
@@ -461,7 +464,7 @@ struct ReedOrgan : Synth {
         wasTip[k] = tip;
       }
       noises.knocks(beside); noises.worn(beside); const float rush = rushing * noises.rush(moving); beside[1] += rush; beside[2] += rush;
-      cabinet.process(under, beside, panL.data(), panR.data(), l, r);
+      cabinet.process(under, beside, panL.data(), panR.data(), l, r); l *= kOutput; r *= kOutput;
       io.left[i] += l; io.right[i] += r; revL[i] = l; revR[i] = r;
     }
     if (ctx.bus().shared) return;   // in a multi, the shared Room takes the output
@@ -478,6 +481,8 @@ void KeyVoice::render(VoiceContext& ctx, Buffer&) {
   const std::size_t note = std::size_t(ctx.key()); synth.keys[note].hz = ctx.pitchHz(); if (up) return;
   float level = ctx.get(synth.level); const int arp = ctx.choice(synth.arpOn);
   if (arp == 2) { const float db = ctx.get(ctx.arpNote() ? synth.seqLevel : synth.keyLevel); level *= db <= -59.9f || (!ctx.arpNote() && !ctx.on(synth.keyOn)) ? 0.f : dsp::dbToGain(db); }
+  // Touch Volume: a reed organ's keys have none. The hardest touch is always full, so it only ever makes notes softer.
+  if (const float by = ctx.get(synth.touchVolume); by > 0) level *= std::max(0.01f, std::pow(std::max(0.01f, ctx.velocity()), 2 * by));
   if (ctx.arpNote()) level *= synth.phrase.value;
   if (ctx.arpNote() && ctx.choice(synth.arpEnvMode) != 0) level *= std::max(1e-4f, ctx.arpEnv());   // the pallet stays open under it
   ReedOrgan::Heard& h = synth.heard[note]; if (!h.any) h = {}; h.any = true; h.level = std::max(h.level, level); h.bright = std::max(h.bright, ctx.get(synth.brightness));

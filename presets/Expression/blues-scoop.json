@@ -15,6 +15,7 @@
     "vib.delay": 0.35,
     "vib.colour": 0.6,
     "vib.natural": 0.7,
-    "voice.brightness": 0.2
+    "voice.brightness": 0.2,
+    "key.volume": 0.6
   }
 }

@@ -95,7 +95,7 @@ The organ is a normal synthkit synth that sounds in `processGlobal`, because its
 - **Tuning:** use the event’s pitch plus synthkit’s scale, `sk.a4` and bend, then a small correction table so each reed sounds in tune at normal wind.
 - **Feature flags:** `sustainPedal: false`, no amp envelope, poly only, multis on. Bach-style counter and echo stay off.
 - **Controllers:** CC 11 and CC 4 move the knee swell; the mod wheel sets how hard the player pumps.
-- **Velocity:** affects only how fast the pallet opens, with a depth control that starts low.
+- **Velocity:** affects only how fast the pallet opens, with a depth control that starts low. *Touch Volume*, off by default, lets it change loudness too.
 - **Treadles:** page messages, as in the kit’s `examples/reed`. An automatic player pumps by default, so keys always sound.
 - **Page:** the kit’s panels until stage 6, then an organ cabinet of its own with drawstops, knee levers, treadles and a wind gauge.
 

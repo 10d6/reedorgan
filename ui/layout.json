@@ -282,6 +282,10 @@
                   "info": "How much a faster key opens its valve faster. It changes the start of a note, never its loudness."
                 },
                 {
+                  "param": "key.volume",
+                  "info": "How much softer a gently played note is. At zero, as on a real reed organ, touch makes no difference: only the stops, swell and pumping do. The hardest touch is always at full volume."
+                },
+                {
                   "param": "reeds.uneven",
                   "info": "Small differences in tuning and level from reed to reed."
                 },

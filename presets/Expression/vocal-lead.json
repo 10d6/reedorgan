@@ -15,6 +15,7 @@
     "vib.fade": 0.5,
     "vib.natural": 0.5,
     "vib.colour": 0.3,
-    "voice.bloom": 0.5
+    "voice.bloom": 0.5,
+    "key.volume": 0.5
   }
 }
