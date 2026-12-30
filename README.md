@@ -26,6 +26,9 @@ Each stop also has a **volume**, which no real organ has.
 A **Voicing** panel sets what a voicer would have, and we can only estimate: brightness,
 bloom, release, how long reeds ring on, and how much their cells colour them.
 
+An **Age** panel wears it out: dirt, leaks, buzzing reeds, notes that bleed into their
+neighbours, and creaks.
+
 Click a stop to draw it or push it in, or drag it part way. Low notes take a moment to speak and high ones start at once, as real reeds do.
 Key speed changes how a note starts, not how loud it is.
 

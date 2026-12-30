@@ -47,7 +47,7 @@ class ReedBank {
   void setFrequency(int i, double f1) {
     Reed& r = reeds_[std::size_t(i)]; if (r.f == f1) return; r.f = f1;
     // Stiffness follows, at the same mass: near enough what a tuner's scraping does.
-    const double w = 2 * kPi * f1, z = r.spec.zeta, wd = w * std::sqrt(1 - z * z), th = wd * dt_, s = std::sin(th), hs = std::sin(th / 2);
+    const double w = 2 * kPi * f1, z = r.spec.zeta * (1 + 1.2f * r.dirt), wd = w * std::sqrt(1 - z * z), th = wd * dt_, s = std::sin(th), hs = std::sin(th / 2);
     const double E = std::exp(-z * w * dt_), Em1 = std::expm1(-z * w * dt_), cm1 = -2 * hs * hs, q = z * w / wd;
     // Stored as differences from 1: a slow reed turns by under 0.001 rad a step.
     r.c.a11 = float(Em1 + E * (cm1 + q * s)); r.c.a12 = float(E * s / wd * 1e3);
@@ -66,6 +66,12 @@ class ReedBank {
   }
   // Heard at once by a silent reed, over a few ms by a sounding one.
   void setLevel(int i, float gain) { Reed& r = reeds_[std::size_t(i)]; r.level = gain; if (r.slot >= 0) lanes_[std::size_t(r.slot / 4)].goal[r.slot % 4] = gain; }
+  // Dirt on reed i: 0 clean, 1 thick. Its weight and drag make the tongue slow to speak and soft.
+  void setDirt(int i, float dirt) {
+    Reed& r = reeds_[std::size_t(i)]; if (r.dirt == dirt) return; r.dirt = dirt;
+    r.c.push = float(0.5 * dt_ * r.spec.L * r.spec.W / r.spec.M) / (1 + 0.7f * dirt); if (r.slot >= 0) lanes_[std::size_t(r.slot / 4)].push[r.slot % 4] = r.c.push;
+    const double f = r.f; r.f = 0; setFrequency(i, f);
+  }
   // The voicer's choices (docs/MODEL.md §9). At 1, 0, 0.5 and 0.5 the reeds are as designed, bit for bit.
   // edge: what gets through of a reed's upper harmonics, as a gain. Eases in over a few ms.
   // Above 1 it works on ever higher harmonics: lifting them all would only be louder.
@@ -87,6 +93,8 @@ class ReedBank {
   int sounding() const { int n = 0; for (const Reed& r : reeds_) n += r.slot >= 0; return n; }
   // For tests and meters: reed i's tip height (mm) and flow (mL/s).
   float tip(int i) const { const Reed& r = reeds_[std::size_t(i)]; return float(r.spec.set * 1e3) + (r.slot < 0 ? 0 : lanes_[std::size_t(r.slot / 4)].x[r.slot % 4]); }
+  // How fast its tip moves against its own full voice, about 1.6 at its peak; 0 if it isn't sounding.
+  float swing(int i) const { const Reed& r = reeds_[std::size_t(i)]; if (r.slot < 0) return 0; const Lane& l = lanes_[std::size_t(r.slot / 4)]; return l.v[r.slot % 4] * l.full[r.slot % 4]; }
   float flow(int i) const { const Reed& r = reeds_[std::size_t(i)]; return r.slot < 0 ? 0 : lanes_[std::size_t(r.slot / 4)].U[r.slot % 4]; }
 
   // One output-rate sample: `os` steps. wind(flow) is called before each step with
@@ -135,7 +143,7 @@ class ReedBank {
   static constexpr double kCellQ = 3.5, kCellGain = 1.0, kTubeQ = 1.1;   // felt, leather and a wide mouth damp it: 6 dB at its peak
   static constexpr float kShut = 0, kLeak = 0.0005f, kRing = 0.10f;   // a shut pallet still counts as this open to the flow, which is not heard; and how much of the shut-in tongue is
   struct Coefs { float a11 = 0, a12 = 0, a21 = 0, a22 = 0, x0lo = 0, x0hi = 0, per = 1, fit2 = 1, plate = 1, jetS = 0, jetP = 1, loss = 0, hole = 0, push = 0, drag = 0, swept = 0, cg = 0, cn = 0, ck = 0, cd = 1, cl = 0, still = 1, split = 0, follow = 0, full = 1; };
-  struct Reed { ReedSpec spec; Coefs c; double f = 0; float level = 1, edge = 1; int bus = 0, slot = -1; };
+  struct Reed { ReedSpec spec; Coefs c; double f = 0; float level = 1, edge = 1, dirt = 0; int bus = 0, slot = -1; };
   // Four slots. Reeds take one while they sound, the first free: the cost follows what's played.
   struct Lane {
     float x[4], v[4], U[4], a11[4], a12[4], a21[4], a22[4], x0lo[4], x0hi[4], per[4], fit2[4], plate[4], jetS[4], jetP[4], loss[4], B[4], push[4], drag[4], swept[4], sweptNow[4], level[4], goal[4], heard[4], hole[4], ca[4], cb[4], cg[4], cn[4], ck[4], cd[4], cl[4], hold[4], still_[4];

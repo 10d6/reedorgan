@@ -220,7 +220,35 @@ one splits off its upper harmonics (two poles, from twice its pitch plus 300 Hz)
   going at -74 dB.
 - **Cell Ring:** the cells' resonance, from none to 12 dB more. Not the flutes' tubes.
 
-## 10. Noises (`src/Noises.h`)
+## 10. Age
+
+The faults are Milne's and today's restorers' (KB §2.7); nobody has measured them, so
+every amount is judgement. All are off as it comes, and then change nothing, bit for
+bit. Which reeds suffer is drawn once (`wear`, in `prepare`), so an organ keeps its bad
+notes. *Age* adds to each of the five.
+
+- **Dirt:** weight and drag on the tongue: at full, a typical small reed has 1.4 times the mass and
+  1.7 times the damping, so slow and soft speech comes out of the reed itself. Flatness
+  is added on top, up to some tens of cents, since dust stops the small reeds first. Even
+  the dirtiest (twice the mass, 2.7 times the damping) still speaks at 420 Pa.
+- **Leaks:** air lost through the cloth, less air moved by each stroke, and a smaller
+  reserve. The automatic player doesn't allow for it, so at full one note loses 3 dB and
+  a big chord 10. By foot, the wind is gone two seconds after the last stroke.
+- **Buzz:** up to nearly half of each row. When such a tongue passes through its slot it
+  usually strikes: a 2 ms ring at 1.4 to 5 kHz, harder the wider it swings. A sound added to
+  the note, not a contact in the reed's own motion.
+- **Bleed:** up to seven cells in ten have a cracked wall, and a crack lets a sounding
+  neighbour's air lift that reed's pallet part way. It speaks by itself, late and flat,
+  mostly 8 to 15 dB down at full.
+- **Creaks:** trains of slips knocking iron (520 to 1000 a second, a squeal) or wood (34 falling
+  to 19, a creak) as a foot lands, and louder keys and pallets.
+
+Buzz, Bleed and Creaks were first set 15 to 30 dB under the note, and couldn't be heard in
+playing. They're now set by how far they stand above what the music masks.
+
+Left out: stuck notes ("cyphers"), which would never stop; verdigris and cracked tongues.
+
+## 11. Noises (`src/Noises.h`)
 
 | | What | Level |
 |---|---|---|
@@ -234,7 +262,7 @@ it rings there. The automatic player's feet are heard only while reeds are using
 wind; resting, it tops up the leaks in silence. A stop that a patch sets while
 loading makes no noise. Each control is off at zero and 12 dB up at full.
 
-## 11. Arpeggiator, sequencer and modulation
+## 12. Arpeggiator, sequencer and modulation
 
 The kit's, not an organ's. It shapes voices, and ours are silent, so each voice tells
 the reeds what would have been done to it (`KeyVoice::render`): pitch, level, and the
@@ -254,7 +282,7 @@ stops as that note has them. Off, the sound is unchanged to the last bit.
 - The right treadle is CC 64, which the kit would take as holding the arpeggiator's
   keys; it isn't passed on while that plays.
 
-## 12. Known limits
+## 13. Known limits
 
 - **It starts on too little wind:** the published reed sounds at 100 Pa; measured
   reeds need about 200.
@@ -272,7 +300,7 @@ stops as that note has them. Off, the sound is unchanged to the last bit.
 - **Tone is unverified.** Nothing measured says how bright an American organ's
   reeds are; that needs a recording.
 
-## 13. Tried, not kept
+## 14. Tried, not kept
 
 - The KB's reed sizes (its §2.4): the lowest F and the top octave never spoke.
 - A scale designed for 24-cycle attacks: half as quick as the harmonium.

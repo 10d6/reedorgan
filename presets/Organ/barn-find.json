@@ -1,0 +1,13 @@
+{
+  "synthkit": 1,
+  "synth": "reed-organ",
+  "patchVersion": 1,
+  "name": "Barn Find",
+  "params": {
+    "stop.dolce": 1,
+    "stop.viola": 0.6,
+    "age.all": 0.75,
+    "reeds.uneven": 0.8,
+    "swell": 0.8
+  }
+}
