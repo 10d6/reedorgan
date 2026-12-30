@@ -24,6 +24,7 @@ constexpr float kEdge = 12;               // Brightness at full: dB on the upper
 constexpr float kRelease = 0.045f;        // a let-go pallet's whole travel, s
 constexpr float kKnock = 0.02f;           // a key's knock at full level, against full scale
 constexpr float kHiss = 5.0e-4f;         // air: set against a real harmonium (calibration/)
+constexpr float kRattle = 0.012f;         // a loose tongue's
 constexpr float kPuff = 250;             // mL/s: the hiss of a pallet cracking open, for each set drawn
 constexpr float kBody = 3.0f;            // how strongly the case answers at full
 // A noise control: 0 is off, 0.5 as meant, 1 is 12 dB more.
@@ -53,6 +54,7 @@ struct KeyVoice : Voice {
 
 struct ReedOrgan : Synth {
   std::array<Param, kStops> stops, volumes;
+  Param age, dirt, leaks, buzz, bleed, creaks;
   Param brightness, bloom, letGo, ring, cells;   // the voicer's
   Param foot[2], wind, swell, touch, uneven, room, fanStop, fanDepth, fanBeats, pumping, direct, tread, grand, couple[2], forte[2], body, airNoise, actionNoise, footNoise;
   MessageId treadle[2];   // from the page: 1 as a foot goes down, 0 as it lifts
@@ -91,6 +93,12 @@ struct ReedOrgan : Synth {
     letGo = b.add("voice.release").name("Release").range(0.01f, 0.5f).def(kRelease).unit("s").modulatable().group("Voicing");
     ring = b.add("voice.ring").name("Ring On").range(0, 1).def(0.5f).modulatable().group("Voicing");
     cells = b.add("voice.cells").name("Cell Ring").range(0, 1).def(0.5f).modulatable().group("Voicing");
+    age = b.add("age.all").name("Age").range(0, 1).def(0).modulatable().group("Age");   // adds to each of the others
+    dirt = b.add("age.dirt").name("Dirt").range(0, 1).def(0).modulatable().group("Age");
+    leaks = b.add("age.leaks").name("Leaks").range(0, 1).def(0).modulatable().group("Age");
+    buzz = b.add("age.buzz").name("Buzz").range(0, 1).def(0).modulatable().group("Age");
+    bleed = b.add("age.bleed").name("Bleed").range(0, 1).def(0).modulatable().group("Age");
+    creaks = b.add("age.creaks").name("Creaks").range(0, 1).def(0).modulatable().group("Age");
     b.kitDefault("arp.gate", 90); b.kitDefault("arp.rate", 6);   // a reed needs time to speak: 1/8
     b.kitDefault("arp.envMode", 0);   // and shapes its own notes
   }
@@ -155,13 +163,19 @@ struct ReedOrgan : Synth {
   std::array<float, 128> scale{}; bool scaled = false;   // each key's pitch in the scale being played
   std::array<bool, 2> coupled{};
   std::array<float, reed::kReeds> strayCents{}, strayLevel{}, opening{};
+  // What age has done to each reed: how much dirt it gathers, and how soon it starts to buzz and its cell's wall to crack (0 first, 1 last).
+  std::array<float, reed::kReeds> gathers{}, buzzes{}, cracks{}, seep{}, rattleHz{}, wasTip{};
+  std::array<std::uint32_t, reed::kReeds> dice{}; std::array<int, reed::kReeds> noteOf{}; float grime = 0;
+  std::array<int, reed::kReeds> loose{}, stopOf{}; std::array<float, reed::kReeds> rattling{}, pitch{}; int looseCount = 0;   // the reeds that buzz now
+
   std::array<float, kStops> drawn{}, loudness{};
   reed::ReedBank bank;
   std::array<reed::Decimator, reed::kMaxBuses> down;
   std::array<float, reed::kMaxBuses> panL{}, panR{};
   Case cabinet;
   Noises noises;
-  bool playedLast = false;
+  bool playedLast = false, seeping = false;
+  float sigh = 0;   // mL/s of leaking air you can hear
   bool settled = false;   // past the first block: a patch loading isn't someone moving stops
   dsp::Reverb reverb;
   dsp::FxSwitch roomFx;
@@ -189,6 +203,23 @@ struct ReedOrgan : Synth {
         strayCents[i] = 6.f * static_cast<float>(rng.normal());   // a real harmonium's notes: 3 cents rms (calibration/)
         strayLevel[i] = 2.f * static_cast<float>(rng.normal());
       }
+    dsp::Rng wear(1930);
+    for (int s = 0; s < reed::kSets; ++s) {
+      const int lo = reed::kSetInfo[s].lo, count = reed::kSetInfo[s].hi - lo + 1, first = reed::reedAt(reed::Set(s), lo);
+      std::array<int, 61> a{}, c{}; for (int j = 0; j < count; ++j) a[std::size_t(j)] = c[std::size_t(j)] = j;
+      auto shuffle = [&](std::array<int, 61>& v) { for (int j = count - 1; j > 0; --j) std::swap(v[std::size_t(j)], v[std::size_t(std::clamp(int((wear.bipolar() * 0.5f + 0.5f) * float(j + 1)), 0, j))]); };
+      shuffle(a); shuffle(c);   // spread evenly over each row
+      for (int j = 0; j < count; ++j) {
+        const std::size_t i = std::size_t(first + j); noteOf[i] = lo + j;
+        const float small = std::clamp(0.35f + 0.65f * static_cast<float>(std::log2(specs[i].f1 / 65.0)) / 5, 0.25f, 1.f);   // dust stops the small ones first
+        gathers[i] = small * std::clamp(0.62f + 0.33f * static_cast<float>(wear.normal()), 0.1f, 1.4f);
+        buzzes[i] = (static_cast<float>(a[std::size_t(j)]) + 0.5f) / static_cast<float>(count); cracks[i] = (static_cast<float>(c[std::size_t(j)]) + 0.5f) / static_cast<float>(count);
+        pitch[i] = static_cast<float>(specs[i].f1); for (int q = 0; q < kStops; ++q) if (int(kStop[q].set) == s && kStop[q].treble == (lo + j >= reed::kSplit)) stopOf[i] = q;
+        dice[i] = 0x9E3779B9u * std::uint32_t(i + 1) | 1u;
+        rattleHz[i] = 3200 + 1800 * wear.bipolar();
+      }
+    }
+    seep.fill(0); wasTip.fill(0); looseCount = 0; grime = 0;
     bank.prepare(specs, buses, info.sampleRate, os);
     diffScale = kLevel * static_cast<float>(info.sampleRate) * static_cast<float>(os);
     for (int b = 0; b < reed::kMaxBuses; ++b) {
@@ -200,7 +231,7 @@ struct ReedOrgan : Synth {
     fan.reset(); cover.fill(0);
     for (auto& f : behind) { f.prepare(static_cast<float>(info.sampleRate)); f.set(900); }
     static_assert(Case::kZones == reed::kMaxBuses && Noises::kZones == reed::kMaxBuses);
-    cabinet.prepare(info.sampleRate); noises.prepare(info.sampleRate); settled = false; playedLast = false;
+    cabinet.prepare(info.sampleRate); noises.prepare(info.sampleRate); settled = false; playedLast = false; seeping = false; sigh = 0;
     reverb.prepare(info.sampleRate); roomFx.prepare(static_cast<float>(info.sampleRate));
     keys.fill(Key{}); heard.fill(Heard{}); opening.fill(0); drawn.fill(0); coupled = {}; scaled = false;
   }
@@ -228,7 +259,7 @@ struct ReedOrgan : Synth {
     for (int s = 0; s < kStops; ++s) {
       if (kStop[s].treble != (note >= reed::kSplit) || !reed::hasReed(kStop[s].set, note)) continue;
       const int i = reed::reedAt(kStop[s].set, note); const float want = k.down() && k.level > 0 ? k.stop[std::size_t(s)] : 0.f;
-      if (want != opening[std::size_t(i)]) { opened += std::max(0.f, want - opening[std::size_t(i)]) * k.volume[std::size_t(s)]; opening[std::size_t(i)] = want; bank.setOpening(i, want, seconds); }
+      if (want != opening[std::size_t(i)]) { opened += std::max(0.f, want - opening[std::size_t(i)]) * k.volume[std::size_t(s)]; opening[std::size_t(i)] = want; bank.setOpening(i, std::max(want, seep[std::size_t(i)]), seconds); }
     }
     if (opened > 0) noises.puff(zone(note), kPuff * opened * k.gain * k.level * static_cast<float>(std::sqrt(std::max(0.0, bellows.reservoir()) / kNormalWind)));
   }
@@ -239,9 +270,29 @@ struct ReedOrgan : Synth {
     const float edge = dsp::dbToGain(kEdge * k.bright), even = dsp::dbToGain(-2.5f * high * std::tanh(2.2f * k.bright));
     for (int s = 0; s < kStops; ++s) if (kStop[s].treble == (note >= reed::kSplit) && reed::hasReed(kStop[s].set, note)) {
       const int i = reed::reedAt(kStop[s].set, note);
-      bank.setFrequency(i, reed::soundingHz(kStop[s].set, k.hz) * std::exp2((reed::kFiled[i] + unevenness * strayCents[std::size_t(i)]) / 1200.0));
+      bank.setFrequency(i, reed::soundingHz(kStop[s].set, k.hz) * std::exp2((reed::kFiled[i] + unevenness * strayCents[std::size_t(i)] - sunk(i)) / 1200.0));
       bank.setLevel(i, even * k.gain * k.level * k.volume[std::size_t(s)] * dsp::dbToGain(unevenness * strayLevel[std::size_t(i)]));
       bank.setEdge(i, edge);
+    }
+  }
+  // How flat dirt has made a reed, in cents, besides what its weight does.
+  float sunk(int i) const { return 45 * grime * gathers[std::size_t(i)] * gathers[std::size_t(i)]; }
+  // Air creeps through a cracked cell wall into the next reed, which sounds faintly along with its neighbour.
+  void seepage(float amount, float unevenness) {
+    for (int s = 0; s < kStops; ++s) {
+      const auto set = kStop[s].set; const int lo = std::max(reed::kSetInfo[int(set)].lo, kStop[s].treble ? reed::kSplit : 0), hi = std::min(reed::kSetInfo[int(set)].hi, kStop[s].treble ? 127 : reed::kSplit - 1);
+      for (int note = lo; note <= hi; ++note) {
+        const std::size_t i = std::size_t(reed::reedAt(set, note)); const float crack = std::clamp((0.38f * amount - cracks[i]) / 0.15f, 0.f, 1.f);
+        float want = 0; const int from = note < hi ? note + 1 : note - 1;
+        if (crack > 0) { const Key k = holder(from); if (k.down() && k.level > 0 && k.hz > 0 && k.stop[std::size_t(s)] > 0) {
+          const float low = std::clamp(1 - std::log2(pitch[i] / 60) / 4, 0.f, 1.f);   // a big reed needs more air to speak at all
+          want = (0.28f + 0.06f * crack + 0.27f * low) * k.stop[std::size_t(s)];
+          if (opening[i] == 0) {
+            bank.setFrequency(int(i), reed::soundingHz(set, k.hz * std::exp2((scale[std::size_t(note)] - scale[std::size_t(from)]) / 12.0)) * std::exp2((reed::kFiled[i] + unevenness * strayCents[i] - sunk(int(i))) / 1200.0));
+            bank.setLevel(int(i), k.gain * k.level * k.volume[std::size_t(s)] * (0.4f + 0.6f * crack) * (0.16f + 0.14f * low));
+          } } }
+        if (want != seep[i]) { seep[i] = want; bank.setOpening(int(i), std::max(opening[i], want), 0.08f); }
+      }
     }
   }
 
@@ -270,11 +321,14 @@ struct ReedOrgan : Synth {
     const float bright = ctx.get(brightness), release = ctx.get(letGo);
     bank.setVoicing(ctx.get(bloom), ctx.get(ring), ctx.get(cells));
     const double span = n / ctx.sampleRate();
+    const float years = ctx.get(age); auto old = [&](Param p) { return std::min(1.f, ctx.get(p) + years); };
+    const float bleeding = old(bleed), clack = 1 + 0.8f * old(creaks);   // hard leather and tired felt
+    if (const float d = old(dirt); d != grime) { grime = d; for (int i = 0; i < reed::kReeds; ++i) bank.setDirt(i, d * gathers[std::size_t(i)]); }
     const int kind = ctx.choice(arpOn); const bool switched = kind != playing; playing = kind;
     if (phrase.step(static_cast<float>(span), n, ctx.get(phraseA), ctx.get(phraseD), ctx.get(phraseS), ctx.get(phraseR)) || switched)
       for (int k = 0; k < 128; ++k) if (Key& key = keys[std::size_t(k)]; key.notes > 0) { key.notes = 0; if (!key.held && onBoard(k)) { setKey(k, release); setKey(partner(k), release); } }
     for (auto& e : ctx.events()) {
-      if (e.isCC(120)) { bank.silence(); opening.fill(0); for (auto& k : keys) k.up(); }
+      if (e.isCC(120)) { bank.silence(); opening.fill(0); seep.fill(0); for (auto& k : keys) k.up(); }
       else if (e.isCC(123)) { for (int k = reed::kLowKey; k <= reed::kHighKey; ++k) keys[std::size_t(k)].up(); for (int k = reed::kLowKey; k <= reed::kHighKey; ++k) setKey(k, release); }
       else if (e.isCC(64)) pedalFoot[1] = e.value >= 0.5f;   // an organ has no sustain: its pedals are treadles
       else if (e.isCC(67)) pedalFoot[0] = e.value >= 0.5f;
@@ -285,7 +339,7 @@ struct ReedOrgan : Synth {
         k.gain = already ? std::max(k.gain, e.gain) : e.gain; k.fade = 1; if (!already) { k.level = 1; k.stop = drawn; k.volume = loudness; k.bright = bright; }
         hear(e.note); k.seconds = dsp::lerp(0.020f, dsp::lerp(0.060f, 0.005f, e.vel), tch);
         if (!onBoard(e.note) || already) continue;   // nothing moves: the key is down
-        if (k.level > 0) noises.hit(Noises::KeyDown, zone(e.note), knock * e.gain * (0.35f + 0.9f * e.vel), k.seconds * 0.7);
+        if (k.level > 0) noises.hit(Noises::KeyDown, zone(e.note), clack * knock * e.gain * (0.35f + 0.9f * e.vel), k.seconds * 0.7);
         for (const int note : {int(e.note), partner(e.note)}) if (onBoard(note)) { tuneKey(note, unevenness); setKey(note, k.seconds); }
       } else if (e.isNoteOff()) {
         Key& k = keys[std::size_t(e.note)]; const bool was = k.down();
@@ -295,7 +349,7 @@ struct ReedOrgan : Synth {
         const float tail = e.arp ? arpTail(ctx) : 0; const bool slow = tail > 0.06f; const float shut = slow ? std::max(tail, release) : release;
         k.fade = slow ? std::exp(-5 / tail) : 1.f;
         if (!onBoard(e.note)) continue;
-        if (k.level > 0) noises.hit(Noises::PalletShut, zone(e.note), knock * k.gain * 0.8f, shut * 0.95);
+        if (k.level > 0) noises.hit(Noises::PalletShut, zone(e.note), clack * knock * k.gain * 0.8f, shut * 0.95);
         setKey(e.note, shut); setKey(partner(e.note), shut);
       }
     }
@@ -312,19 +366,34 @@ struct ReedOrgan : Synth {
       if (moved || shifted[std::size_t(k)] || shifted[std::size_t(other)]) setKey(k, 0.05f);
     }
 
+    if (bleeding > 0 || seeping) { seepage(bleeding, unevenness); seeping = bleeding > 0; }
+    looseCount = 0; if (const float b = old(buzz); b > 0) for (int i = 0; i < reed::kReeds; ++i) if (buzzes[std::size_t(i)] < 0.2f * b && opening[std::size_t(i)] > 0) {
+      const Key k = holder(noteOf[std::size_t(i)]); const std::size_t at = std::size_t(looseCount++); loose[at] = i;
+      rattling[at] = kRattle * k.gain * k.level * k.volume[std::size_t(stopOf[std::size_t(i)])] * std::pow(262 / pitch[std::size_t(i)], 0.8f);   // high reeds strike more often, and are lighter
+    }
+    const float buzzing = old(buzz), dry = old(creaks), creaking = kKnock * 2.6f * dry * (0.4f + 0.6f * dry);
+
     settled = true;
     float air[reed::kMaxBuses][8], revL[kControlBlock], revR[kControlBlock], wetL[kControlBlock], wetR[kControlBlock];
     const float open = ctx.get(swell);
     cabinet.set(std::max(open, ctx.get(forte[0])), std::max(open, ctx.get(forte[1])), kBody * ctx.get(body), n);
     // Tread, then let the fan have its share. It turns whether or not a key is down.
     const float drawnFan = ctx.get(fanStop) < 0.02f ? 0 : ctx.get(fanStop), depth = ctx.get(fanDepth); const double dt = n / ctx.sampleRate();
-    Wind::Player who; who.automatic = ctx.on(pumping); who.direct = ctx.on(direct); { const bool now = bank.played(); who.playing = now || playedLast; playedLast = now; } who.aim = ctx.get(wind); who.tread = ctx.get(tread) / 60;
+    Wind::Player who; who.automatic = ctx.on(pumping); who.direct = ctx.on(direct); { const bool now = bank.played(); who.playing = now || playedLast; playedLast = now; } who.aim = ctx.get(wind); who.tread = ctx.get(tread) / 60; who.leaks = old(leaks);
+    const bool played = who.playing;
     for (std::size_t f = 0; f < 2; ++f) { const float to = ctx.get(foot[f]); who.swayed = who.swayed || (to > 0 && !pageFoot[f] && !pedalFoot[f]); who.foot[f] = pageFoot[f] || pedalFoot[f] ? 1.0 : double(to); }
     bellows.advance(dt, who, 400 * drawnFan * std::sqrt(bellows.reservoir() / kNormalWind));
     ctx.setSource(gauge, static_cast<float>(std::min(1.0, bellows.reservoir() / 1000)));
     for (std::size_t f = 0; f < 2; ++f) ctx.setSource(footSource[f], static_cast<float>(bellows.foot(int(f))));
     const float feet = kKnock * loud(ctx.get(footNoise));
     if (const int f = bellows.footfall(); f >= 0) noises.hit(Noises::Foot, f ? 2 : 1, feet * 1.6f * static_cast<float>(bellows.weight()), 0);
+    if (creaking > 0 && bellows.footfall() >= 0) {   // one hinge squeals, the leather creaks
+      const int f = bellows.footfall(); const float w = static_cast<float>(std::min(1.0, bellows.weight() + 0.2));
+      const float odds = noises.chance(), low = noises.chance(), high = noises.chance(), lasts = noises.chance();   // one at a time: a call's arguments are worked out in any order
+      if (odds < 0.25f + 0.5f * dry) { if (f == 0) noises.creak(1, 520 + 160 * low, 760 + 240 * high, 1500, 0.16 + 0.12 * lasts, creaking * w * 0.35f); else noises.creak(2, 34, 19, 620, 0.4 + 0.25 * lasts, creaking * w * 1.4f); }
+    }
+    // Leaks hiss, but only while you play: an organ that's left alone keeps its wind up in silence.
+    sigh += ((played ? static_cast<float>(bellows.lost()) * 0.5f : 0.f) - sigh) * static_cast<float>(std::min(1.0, 8 * dt)); if (sigh < 0.01f) sigh = 0;
     const float hissing = kHiss * loud(ctx.get(airNoise)), rushing = feet * 0.012f, moving = static_cast<float>(bellows.moving());
     fan.advance(dt, drawnFan, bellows.reservoir(), ctx.get(fanBeats));
     std::array<float, reed::kMaxBuses> coverStep{};
@@ -334,11 +403,20 @@ struct ReedOrgan : Synth {
     for (int i = 0; i < n; ++i) {
       bank.tick([this](float flow) { return bellows.step(flow); }, air);
       float l = 0, r = 0, under[reed::kMaxBuses], beside[reed::kMaxBuses] = {};
-      for (std::size_t b = 0; b < reed::kMaxBuses; ++b) { float x = down[b].process(air[b], diffScale) + hissing * noises.hiss(int(b), air[b][os - 1]);
+      for (std::size_t b = 0; b < reed::kMaxBuses; ++b) { float x = down[b].process(air[b], diffScale) + hissing * noises.hiss(int(b), air[b][os - 1] + (b == 1 || b == 2 ? sigh : 0.f));
         cover[b] += coverStep[b]; const float low = behind[b].lowpass(x), c = 0.9f * cover[b];
         x = (x + c * (low - x)) * (1 - 0.4f * c);   // covered, it's duller and a little softer
         under[b] = x; }
-      noises.knocks(beside); const float rush = rushing * noises.rush(moving); beside[1] += rush; beside[2] += rush;
+      for (int j = 0; j < looseCount; ++j) {   // a tongue going down through its slot catches the brass
+        const std::size_t k = std::size_t(loose[std::size_t(j)]); const float tip = bank.tip(int(k));
+        if (tip < 0 && wasTip[k] >= 0) {
+          // Each reed has its own dice, so none of them shifts another's, or the other noises'.
+          std::uint32_t& die = dice[k]; auto roll = [&die] { die ^= die << 13; die ^= die >> 17; die ^= die << 5; return static_cast<float>(die >> 8) / 16777216.f; };
+          const float odds = roll(), tone = roll(), force = roll();
+          const float s = std::abs(bank.swing(int(k))), hard = std::min(1.f, (0.2f * buzzing - buzzes[k]) / 0.05f); if (s > 0.35f && odds < 0.55f + 0.4f * s) noises.rattle(std::min(3, (noteOf[k] - reed::kLowKey) * 4 / 61), rattleHz[k] * (0.97f + 0.06f * tone), rattling[std::size_t(j)] * hard * s * s * (0.4f + 0.6f * force)); }
+        wasTip[k] = tip;
+      }
+      noises.knocks(beside); noises.worn(beside); const float rush = rushing * noises.rush(moving); beside[1] += rush; beside[2] += rush;
       cabinet.process(under, beside, panL.data(), panR.data(), l, r);
       io.left[i] += l; io.right[i] += r; revL[i] = l; revR[i] = r;
     }

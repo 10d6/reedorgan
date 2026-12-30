@@ -1,0 +1,12 @@
+{
+  "synthkit": 1,
+  "synth": "reed-organ",
+  "patchVersion": 1,
+  "name": "Church Basement",
+  "params": {
+    "stop.dolce": 1,
+    "stop.dulciana": 1,
+    "age.all": 0.35,
+    "swell": 0.7
+  }
+}

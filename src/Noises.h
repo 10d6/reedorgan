@@ -11,7 +11,7 @@ class Noises {
   static constexpr int kZones = 4;
   enum Kind { KeyDown, PalletShut, StopOut, StopIn, Foot };
 
-  void prepare(double rate) { rate_ = rate; for (Knock& k : knock_) k.left = 0; seed_ = 0x1886u; hiss_ = {}; bed_ = {}; rush_ = 0; hissLow_ = coef(1700); hissHigh_ = coef(500); top_ = {}; rushLow_ = coef(420);
+  void prepare(double rate) { rate_ = rate; for (Knock& k : knock_) k.left = 0; rattle_ = {}; creak_ = {}; seed_ = 0x1886u; hiss_ = {}; bed_ = {}; rush_ = 0; hissLow_ = coef(1700); hissHigh_ = coef(500); top_ = {}; rushLow_ = coef(420);
     puff_ = {}; blown_ = {}; puffFade_ = float(std::exp(-1 / (0.045 * rate))); puffRise_ = float(1 - std::exp(-1 / (0.006 * rate))); }
 
   // Something hits something, `after` seconds from now.
@@ -49,10 +49,37 @@ class Noises {
     const float x = white() * std::sqrt(std::max(0.f, flow) + blown_[i]);
     top_[i] += hissLow_ * (x - top_[i]); hiss_[i] += hissLow_ * (top_[i] - hiss_[i]); bed_[i] += hissHigh_ * (hiss_[i] - bed_[i]); return hiss_[i] - bed_[i];
   }
+  // A loose tongue or rivet strikes brass, once in a swing. Never quite the same twice.
+  void rattle(int zone, float hz, float amount) {
+    Rattle* r = &rattle_[0]; for (Rattle& o : rattle_) { if (o.energy < 1e-7f) { r = &o; break; } if (o.energy < r->energy) r = &o; }
+    const double w = 6.283185307 * std::min(double(hz), 0.4 * rate_) / rate_, d = std::exp(-1 / (0.0012 * rate_));
+    r->zone = std::clamp(zone, 0, kZones - 1); r->a = float(2 * d * std::cos(w)); r->b = float(d * d); r->y1 = amount * float(std::sin(w)); r->y2 = 0; r->energy = 1;
+  }
+  // Dry leather and hinges: slip after slip, `from` to `to` a second, each knocking the wood or iron at `hz`.
+  void creak(int zone, double from, double to, double hz, double seconds, float amount) {
+    if (amount <= 0) return;
+    Creak* c = &creak_[0]; for (Creak& o : creak_) { if (o.left == 0) { c = &o; break; } if (o.left < c->left) c = &o; }
+    const double w = 6.283185307 * hz / rate_, d = std::exp(-1 / (0.004 * rate_));
+    c->zone = std::clamp(zone, 0, kZones - 1); c->total = c->left = int(seconds * rate_); c->rate = float(from / rate_); c->glide = float(std::pow(to / from, 1.0 / c->total)); c->phase = 0; c->next = 1; c->amount = amount;
+    c->a = float(2 * d * std::cos(w)); c->b = float(d * d); c->in = float(std::sin(w)); c->y1 = c->y2 = 0;
+  }
+  void worn(float* out) {
+    for (Rattle& r : rattle_) { if (r.energy < 1e-7f) continue; const float y = r.a * r.y1 - r.b * r.y2; r.y2 = r.y1; r.y1 = y; r.energy *= r.b; out[r.zone] += y; }
+    for (Creak& c : creak_) {
+      if (c.left == 0) continue;
+      --c.left; c.phase += c.rate; c.rate *= c.glide; float x = 0;
+      if (c.phase >= c.next) { c.next = c.phase + 0.85f + 0.3f * unit(); const float t = 1 - float(c.left) / float(c.total); x = c.in * c.amount * (0.6f + 0.4f * unit()) * std::min(1.f, 6 * t) * std::min(1.f, 4 * (1 - t)); }
+      const float y = x + c.a * c.y1 - c.b * c.y2; c.y2 = c.y1; c.y1 = y; out[c.zone] += y * std::min(1.f, float(c.left) * 0.004f);
+    }
+  }
+  float chance() { return unit(); }
   // Air pushed out of the feeders, low down in the case.
   float rush(float flow) { rush_ += rushLow_ * (white() * std::sqrt(std::max(0.f, flow)) - rush_); return rush_; }
 
  private:
+  struct Rattle { int zone = 0; float a = 0, b = 0, y1 = 0, y2 = 0, energy = 0; };
+  struct Creak { int zone = 0, left = 0, total = 1; float rate = 0, glide = 1, phase = 0, next = 1, amount = 0, a = 0, b = 0, in = 0, y1 = 0, y2 = 0; };
+  std::array<Rattle, 24> rattle_{}; std::array<Creak, 6> creak_{};
   struct Sound { double push; float pushed, grain; double hz, fade; };
   struct Knock { int zone = 0, wait = 0, left = 0; float at = 0, turn = 0, push = 0, grain = 0, fade = 0, cut = 0, low = 0; };
   float coef(double hz) const { return float(1 - std::exp(-6.283185307 * hz / rate_)); }

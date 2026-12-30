@@ -327,6 +327,37 @@
       ]
     },
     {
+      "title": "Age",
+      "info": "What years of use and neglect do. The faults are the ones restorers describe; how strong each gets is our judgement. Which notes suffer is fixed, so you can get to know your organ's bad ones.",
+      "controls": [
+        {
+          "param": "age.all",
+          "info": "Adds to all five at once.",
+          "size": "large"
+        },
+        {
+          "param": "age.dirt",
+          "info": "Dust in the reeds. They go flat, soft and slow to speak, each to its own degree, and the small high ones most."
+        },
+        {
+          "param": "age.leaks",
+          "info": "Worn feeders, holes in the cloth and tired springs. The wind sinks under chords and is gone soon after the feet stop. Treading for yourself shows it best."
+        },
+        {
+          "param": "age.buzz",
+          "info": "Loose rivets and tongues that touch brass: a few notes rattle, and more as it's turned up."
+        },
+        {
+          "param": "age.bleed",
+          "info": "Cracked walls between the reeds' cells, so some notes faintly sound their neighbour too."
+        },
+        {
+          "param": "age.creaks",
+          "info": "A squealing hinge and creaking leather as the feet go down, and keys and valves that clack."
+        }
+      ]
+    },
+    {
       "tabs": [
         {
           "title": "Arpeggiator and sequencer",
