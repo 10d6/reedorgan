@@ -1,4 +1,4 @@
-// The organ's 226 reeds: five sets and the size of every tongue in them.
+// The organ's 317 reeds: seven sets and the size of every tongue in them.
 //
 // The laws are smooth curves through voicings that tools/lab/design.cpp found:
 // at every pitch, one that speaks at 400, 600 and 900 Pa in about 15 cycles
@@ -10,17 +10,18 @@
 
 namespace reed {
 
-enum class Set { A, B, C, D, Sub };   // Melodia/Diapason, Dolce/Dulciana, Viola/Flute 4', Vox Jubilante, Sub-bass 16'
-constexpr int kSets = 5;
+enum class Set { A, B, C, D, Sub, E, F };   // Melodia/Diapason, Dolce/Dulciana, Viola/Flute 4', Vox Jubilante, Sub-bass 16', treble Melodia, Bourdon 16'
+constexpr int kSets = 7;
 constexpr int kLowKey = 29, kHighKey = 89, kSplit = 60;   // F1-F6; treble stops start at C4
 
 struct SetInfo { const char* name; int lo, hi, shift; };   // the keys it covers; semitones from key to pitch
 constexpr SetInfo kSetInfo[kSets] = {
-    {"Melodia / Diapason 8'", 29, 89, 0}, {"Dolce / Dulciana 8'", 29, 89, 0}, {"Viola / Flute 4'", 29, 89, 12}, {"Vox Jubilante 8'", 60, 89, 0}, {"Sub-bass 16'", 29, 41, -12}};
+    {"Melodia / Diapason 8'", 29, 89, 0}, {"Dolce / Dulciana 8'", 29, 89, 0}, {"Viola / Flute 4'", 29, 89, 12}, {"Vox Jubilante 8'", 60, 89, 0}, {"Sub-bass 16'", 29, 41, -12},
+    {"Melodia (treble) 8'", 60, 89, 0}, {"Bourdon 16'", 29, 89, -12}};
 
 constexpr int firstReed(Set s) { int n = 0; for (int i = 0; i < int(s); ++i) n += kSetInfo[i].hi - kSetInfo[i].lo + 1; return n; }
-constexpr int kReeds = firstReed(Set::Sub) + 13;
-static_assert(kReeds == 226);
+constexpr int kReeds = firstReed(Set::F) + 61;
+static_assert(kReeds == 317);
 inline bool hasReed(Set s, int key) { return key >= kSetInfo[int(s)].lo && key <= kSetInfo[int(s)].hi; }
 inline int reedAt(Set s, int key) { return firstReed(s) + key - kSetInfo[int(s)].lo; }
 
@@ -50,6 +51,9 @@ inline ReedSpec reedFor(Set s, double hz) {
     case Set::C: width = 0.21; curve = 0.35; twist = 0.5; bend = 1.5; break;
     case Set::D: width = 0.16; curve = 0.10; twist = 0.0; bend = 0.7; cell = 0.85; break;   // narrow and flat: keen
     case Set::Sub: width = 0.25; curve = 0.3; twist = 0.5; bend = 0.3; break;
+    // The flutes: wide, curved and twisted, each speaking into a wooden tube.
+    case Set::E: width = 0.32; curve = 0.45; twist = 0.7; bend = 1.4; r.tubeHz = 1.7 * hz; r.tubeEdge = 0.7; break;
+    case Set::F: width = 0.30; curve = 0.45; twist = 0.7; bend = 1.0; r.tubeHz = 1.9 * hz; r.tubeEdge = 0.65; break;
   }
   // As long as a real tongue of this pitch (KB §2.4; r.L is the model's own), its frame, and the open end.
   r.cellHz = 343 / (4 * (0.040 * std::pow(hz / 130, -0.45) * cell + 0.011));

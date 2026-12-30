@@ -27,13 +27,15 @@ constexpr float kPuff = 250;             // mL/s: the hiss of a pallet cracking 
 constexpr float kBody = 3.0f;            // how strongly the case answers at full
 // A noise control: 0 is off, 0.5 as meant, 1 is 12 dB more.
 inline float loud(float v) { return v <= 0 ? 0.f : 4 * v * v; }
-constexpr int kStops = 8;
+constexpr int kStops = 11;
 struct Stop { const char *id, *name; reed::Set set; bool treble; float def; };
 constexpr Stop kStop[kStops] = {
     {"stop.subbass", "Sub-Bass 16'", reed::Set::Sub, false, 0}, {"stop.melodia", "Melodia 8'", reed::Set::A, false, 1},
     {"stop.dolce", "Dolce 8'", reed::Set::B, false, 0},         {"stop.viola", "Viola 4'", reed::Set::C, false, 0},
     {"stop.diapason", "Diapason 8'", reed::Set::A, true, 1},    {"stop.dulciana", "Dulciana 8'", reed::Set::B, true, 0},
-    {"stop.flute", "Flute 4'", reed::Set::C, true, 0},          {"stop.vox", "Vox Jubilante 8'", reed::Set::D, true, 0}};
+    {"stop.flute", "Flute 4'", reed::Set::C, true, 0},          {"stop.vox", "Vox Jubilante 8'", reed::Set::D, true, 0},
+    {"stop.melodia.treble", "Melodia 8' (treble)", reed::Set::E, true, 0},
+    {"stop.bourdon.bass", "Bourdon 16' (bass)", reed::Set::F, false, 0}, {"stop.bourdon.treble", "Bourdon 16' (treble)", reed::Set::F, true, 0}};
 }  // namespace
 
 struct ReedOrgan;

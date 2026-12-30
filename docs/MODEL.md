@@ -5,7 +5,7 @@ KB = the [reed organ knowledge base](https://github.com/10d6/instrument-research
 ## 1. The parts
 
 Feet → reservoir → chest, and keys and stops → how far each reed's pallet is
-lifted → **226 reeds on one wind pressure**, whose flow draws that pressure down →
+lifted → **317 reeds on one wind pressure**, whose flow draws that pressure down →
 four groups across the keyboard, filtered down to the output rate → fan, swell
 and room.
 
@@ -50,13 +50,13 @@ stable at any gap. Four reeds at a time; only sounding reeds take a slot.
 Against Runge-Kutta in double precision (`reed_lab solver`): within 0.02 cents,
 0.03 dB in level and 0.25 dB in the second harmonic, from F0 to F7. Aliasing
 below 16 kHz is about -77 dB. Cost on a 2.1 GHz Xeon: about 3 % of a core for 24
-reeds and a quarter of a core for all 226.
+reeds and two fifths of a core for all 317.
 
 ## 4. The reeds (`src/reed/Scale.h`)
 
 `design.cpp` searched at 29 pitches for sizes that speak at 400, 600 and 900 Pa
 in about 15 cycles, preferring Milne's sizes. The scale is smooth curves through
-those. All 226 speak (`reed_lab scale`).
+those. All 317 speak (`reed_lab scale`).
 
 | | F1 | C4 | F6 |
 |---|---|---|---|
@@ -163,6 +163,14 @@ it stays where it's put, except on a pedal (CC 66).
 adds 6 dB around its own quarter-wave pitch: 1.1 kHz at F1, about 2 kHz at C4, 3.4
 kHz at F6. Lengths follow real tongues (KB §2.4) plus the frame. Fuller stops have
 longer cells, the Vox Jubilante shorter. How strongly a cell rings is a guess.
+
+**Flutes.** The treble Melodia (30 reeds) and the Bourdon 16' (61) are flute stops (KB
+§2.3; Milne's typical organ has both). Wide, curved, twisted tongues alone sounded
+almost like the Diapason, so each speaks into a wooden *qualifying tube* instead of a
+plain cell, as builders did to take off the metallic edge. It's a low-pass at 1.7 to 1.9
+times the note that lets some edge by; harmonics 4 to 16 come out 11 to 25 dB lower
+than the Diapason's at C4. One tube per reed and its strength are our choices: real ones
+served two to six reeds. The bass Melodia is unchanged, and the Diapason continues its row.
 
 **Swell.** Two lids, split at middle C. Shut, thin wood and gaps let lows through and
 stop most highs. From shut to open is 6 dB, and about 14 dB above 2 kHz: modest, as
