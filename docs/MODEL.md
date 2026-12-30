@@ -190,7 +190,32 @@ gentle roll-off above 5 kHz stands for cloth, felt and sound that comes out from
 under the hands. The dimensions are typical ones, not a particular organ's, and the
 damping is a guess: no open measurement of a reed organ's case exists.
 
-## 9. Noises (`src/Noises.h`)
+## 9. Voicing
+
+Controls for what a voicer settled and nobody has written down. As they come they
+change nothing, bit for bit.
+
+**Why not the reeds themselves.** Measured on every fifth reed: a softer or closer fit
+(0.4 to 2 times) moves harmonics 6-12 by under 2 dB, and doubling the bend by 1 to 5,
+unevenly, while reeds slow down and drift. So the reeds stay, and a filter after each
+one splits off its upper harmonics (two poles, from twice its pitch plus 300 Hz).
+
+- **Brightness:** those harmonics' level, 12 dB down to 12 up. Going up, the corner
+  climbs too, or it would only be louder. The tone's centre moves from about 0.6 to
+  1.4-2 times; loudness is held to about 1 dB (1.8 at the very top). Each note can have
+  its own.
+- **Bloom:** they wait for the tongue. Their level follows the fourth power of its
+  swing against its full swing at 600 Pa (`kSwing`, from `reed_lab tune`). At full, as
+  the fundamental comes up, harmonics 6-12 are 16 dB down, then 11 and 8 at 20 ms steps;
+  the harmonium's are 20, 11 and 5. By itself a reed has 7, 5 and 4. Less wind darkens
+  the tone as well. The law is ours; only its result is fitted.
+- **Release:** the pallet's travel, 10 to 500 ms (45).
+- **Ring On:** the shut-in reed's ring, from a third to three times as long and from
+  silent to twice as loud. A long one is also faded out, since leaking air would keep it
+  going at -74 dB.
+- **Cell Ring:** the cells' resonance, from none to 12 dB more. Not the flutes' tubes.
+
+## 10. Noises (`src/Noises.h`)
 
 | | What | Level |
 |---|---|---|
@@ -204,7 +229,7 @@ it rings there. The automatic player's feet are heard only while reeds are using
 wind; resting, it tops up the leaks in silence. A stop that a patch sets while
 loading makes no noise. Each control is off at zero and 12 dB up at full.
 
-## 10. Arpeggiator, sequencer and modulation
+## 11. Arpeggiator, sequencer and modulation
 
 The kit's, not an organ's. It shapes voices, and ours are silent, so each voice tells
 the reeds what would have been done to it (`KeyVoice::render`): pitch, level, and the
@@ -224,7 +249,7 @@ stops as that note has them. Off, the sound is unchanged to the last bit.
 - The right treadle is CC 64, which the kit would take as holding the arpeggiator's
   keys; it isn't passed on while that plays.
 
-## 11. Known limits
+## 12. Known limits
 
 - **It starts on too little wind:** the published reed sounds at 100 Pa; measured
   reeds need about 200.
@@ -242,7 +267,7 @@ stops as that note has them. Off, the sound is unchanged to the last bit.
 - **Tone is unverified.** Nothing measured says how bright an American organ's
   reeds are; that needs a recording.
 
-## 12. Tried, not kept
+## 13. Tried, not kept
 
 - The KB's reed sizes (its §2.4): the lowest F and the top octave never spoke.
 - A scale designed for 24-cycle attacks: half as quick as the harmonium.

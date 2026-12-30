@@ -289,6 +289,32 @@
       ]
     },
     {
+      "title": "Voicing",
+      "info": "What the person who voiced the reeds would have settled, and what we can only guess at. As they come, these are our best estimate.",
+      "controls": [
+        {
+          "param": "voice.brightness",
+          "info": "How much of the reeds' edge comes through. Nobody has published how bright these organs were. It can differ from note to note: try Velocity on it in Modulation."
+        },
+        {
+          "param": "voice.bloom",
+          "info": "How much a note starts pure and brightens as its reed gets going. At zero the reeds do only what they do by themselves. Slow low reeds show it most. Less wind darkens the tone too."
+        },
+        {
+          "param": "voice.release",
+          "info": "How long a let-go key's valve takes to shut. The note is gone before it's fully closed."
+        },
+        {
+          "param": "voice.ring",
+          "info": "How long, and how loudly, a reed rings on behind its shut valve."
+        },
+        {
+          "param": "voice.cells",
+          "info": "How strongly the small chamber each reed sits in colours its sound. The flutes, Bourdon and treble Melodia, have wooden tubes instead and don't change."
+        }
+      ]
+    },
+    {
       "tabs": [
         {
           "title": "Arpeggiator and sequencer",

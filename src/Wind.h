@@ -14,7 +14,7 @@ class Wind {
   static constexpr double kDirectRoom = 3;  // the same without the reservoir: trunk, chest and slack cloth
   static constexpr double kStroke = 6000;   // mL a foot moves in a full stroke: a sound reservoir takes four
 
-  struct Player { bool automatic = true, direct = false; double aim = 600, tread = 0.6; std::array<bool, 2> foot{}; };   // tread: strokes a second, going down
+  struct Player { bool automatic = true, direct = false, playing = true; double aim = 600, tread = 0.6; std::array<bool, 2> foot{}; };   // tread: strokes a second, going down; playing: a key's been down in the last second (reeds ringing shut still sip air)
 
   void prepare(double stepSeconds) { dt_ = stepSeconds; ready_ = false; }
 
@@ -39,14 +39,14 @@ class Wind {
       if (want > 60 || beat_ > 0) beat_ += dt * rate;
       if (beat_ >= 2) beat_ -= 2;
       // With no reeds sounding it only makes up the leaks (and the fan's share), too gently to hear.
-      if (const int step = int(beat_); step != stepped_) { stepped_ = step; if (reeds > 40) { fell_ = step; fellBy_ = depth_; } }
+      if (const int step = int(beat_); step != stepped_) { stepped_ = step; if (who.playing && reeds > 40) { fell_ = step; fellBy_ = depth_; } }
       const double press = std::sin(kPi * (beat_ - std::floor(beat_)));   // within one footfall
       const double lump = who.direct ? 0.12 : 0.7;   // with nothing to smooth it, a player keeps both feet moving
       pump += want * (1 - lump + lump * kPi / 2 * press);
       depth_ += (std::min(1.0, 0.25 + want / 7000) - depth_) * std::min(1.0, 3 * dt);
       const std::size_t f = beat_ >= 1 ? 1 : 0; const bool resting = want < 60;
       auto_[f] = resting ? 0 : depth_ * press; auto_[1 - f] *= std::max(0.0, 1 - 8 * dt);
-      if (reeds <= 40) pump_ = 0; else pump_ = want;
+      if (!who.playing || reeds <= 40) pump_ = 0; else pump_ = want;
     } else { auto_ = {}; pump_ = pump; }
     moving_ += (pump_ - moving_) * std::min(1.0, 12 * dt);
     const double room = who.direct || store_ < kSlack ? kDirectRoom : kRoom;
