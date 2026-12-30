@@ -1,0 +1,20 @@
+{
+  "synthkit": 1,
+  "synth": "reed-organ",
+  "patchVersion": 1,
+  "name": "Vocal Lead",
+  "params": {
+    "stop.melodia": 0,
+    "stop.diapason": 0,
+    "stop.dolce": 1,
+    "stop.melodia.treble": 1,
+    "stop.bourdon.bass": 1,
+    "vib.depth": 22,
+    "vib.rate": 5.5,
+    "vib.delay": 0.4,
+    "vib.fade": 0.5,
+    "vib.natural": 0.5,
+    "vib.colour": 0.3,
+    "voice.bloom": 0.5
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "synthkit": 1,
+  "synth": "reed-organ",
+  "patchVersion": 1,
+  "name": "Reed Choir",
+  "params": {
+    "stop.melodia": 0,
+    "stop.diapason": 0.8,
+    "stop.dolce": 1,
+    "stop.melodia.treble": 1,
+    "stop.bourdon.bass": 1,
+    "stop.bourdon.treble": 1,
+    "vib.on": 1,
+    "vib.depth": 14,
+    "vib.rate": 5.6,
+    "vib.delay": 1.4,
+    "vib.natural": 0.95,
+    "vib.colour": 0.75,
+    "voice.bloom": 0.6,
+    "room.mix": 0.4
+  }
+}

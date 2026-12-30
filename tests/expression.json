@@ -1,0 +1,72 @@
+{
+  "patch": "init",
+  "params": {
+    "scoop.depth": 100,
+    "scoop.on": 0,
+    "vib.depth": 40,
+    "vib.delay": 0.2,
+    "vib.colour": 0.6,
+    "couple.treble": 1
+  },
+  "length": 8,
+  "events": [
+    {
+      "t": 0,
+      "on": 48,
+      "vel": 70
+    },
+    {
+      "t": 0,
+      "on": 55,
+      "vel": 70
+    },
+    {
+      "t": 0.2,
+      "on": 64,
+      "vel": 110
+    },
+    {
+      "t": 1,
+      "off": 64
+    },
+    {
+      "t": 1.05,
+      "on": 67,
+      "vel": 60
+    },
+    {
+      "t": 1.7,
+      "off": 67
+    },
+    {
+      "t": 1.75,
+      "on": 72,
+      "vel": 115
+    },
+    {
+      "t": 3.9,
+      "off": 72
+    },
+    {
+      "t": 4,
+      "on": 71,
+      "vel": 100
+    },
+    {
+      "t": 6.4,
+      "off": 48
+    },
+    {
+      "t": 6.4,
+      "off": 55
+    },
+    {
+      "t": 6.4,
+      "off": 71
+    }
+  ],
+  "expect": {
+    "soundBy": 0.2,
+    "silentAfter": 7.6
+  }
+}

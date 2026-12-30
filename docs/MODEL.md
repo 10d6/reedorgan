@@ -282,7 +282,26 @@ stops as that note has them. Off, the sound is unchanged to the last bit.
 - The right treadle is CC 64, which the kit would take as holding the arpeggiator's
   keys; it isn't passed on while that plays.
 
-## 13. Known limits
+## 13. Expression (`src/Sing.h`)
+
+Singing gestures, not an organ's, taken from [Parlour](https://github.com/10d6/parlour)
+(its `docs/decisions.md`, D28 and D29, has the reasoning). Off, nothing changes, bit for
+bit. They retune the tongues themselves while they sound, so the reeds slide.
+
+- **Scoop:** a note starts up to 200 cents low and lands exactly, by *Ease in* (1-x)²,
+  *S-curve* or *Late snap* 1-x³. It takes the set time, or about 20 swings of the reed
+  if that's longer (at most 0.2 s). If a higher key follows within 35 ms, the two are a
+  chord and the lower one slides home in 15 ms.
+- **Vibrato:** waits from the landing, then grows along an S. *Natural* starts it up to 20 %
+  slow and lets its rate wander 8 % and its width 25 %, all notes together. *Colour*
+  moves the upper harmonics 4.5 dB each way with the pitch. With *Top voice*, a new top
+  note silences the old one's in about 150 ms.
+- **Measured** at A4 or A3, ±40 cents: 5.49 Hz for 5.5 set; inner notes and the finished scoop
+  within 2 cents; colour at full, a 9-10 dB flicker above 2 kHz (Parlour: 9.5).
+- Unlike Parlour, the mod wheel stays on Pumping, and Delay is reached by modulation or
+  MIDI learn. Scoop, width, rate, delay and colour can differ from note to note.
+
+## 14. Known limits
 
 - **It starts on too little wind:** the published reed sounds at 100 Pa; measured
   reeds need about 200.
@@ -300,7 +319,7 @@ stops as that note has them. Off, the sound is unchanged to the last bit.
 - **Tone is unverified.** Nothing measured says how bright an American organ's
   reeds are; that needs a recording.
 
-## 14. Tried, not kept
+## 15. Tried, not kept
 
 - The KB's reed sizes (its §2.4): the lowest F and the top octave never spoke.
 - A scale designed for 24-cycle attacks: half as quick as the harmonium.

@@ -7,6 +7,7 @@
 #include <array>
 #include <cmath>
 
+#include "Sing.h"
 #include "Case.h"
 #include "Fan.h"
 #include "Noises.h"
@@ -55,6 +56,7 @@ struct KeyVoice : Voice {
 
 struct ReedOrgan : Synth {
   std::array<Param, kStops> stops, volumes;
+  Param scoopDepth, scoopTime, scoopOn, scoopCurve, scoopCross, vibWidth, vibRate, vibDelay, vibFade, vibOn, vibNatural, vibColour;   // Expression
   Param age, dirt, leaks, buzz, bleed, creaks;
   Param brightness, bloom, letGo, ring, cells;   // the voicer's
   Param foot[2], wind, swell, touch, uneven, room, fanStop, fanDepth, fanBeats, pumping, direct, tread, grand, couple[2], forte[2], body, airNoise, actionNoise, footNoise;
@@ -100,6 +102,18 @@ struct ReedOrgan : Synth {
     buzz = b.add("age.buzz").name("Buzz").range(0, 1).def(0).modulatable().group("Age");
     bleed = b.add("age.bleed").name("Bleed").range(0, 1).def(0).modulatable().group("Age");
     creaks = b.add("age.creaks").name("Creaks").range(0, 1).def(0).modulatable().group("Age");
+    scoopDepth = b.add("scoop.depth").name("Scoop").range(0, 200).def(0).unit("ct").modulatable().group("Expression");
+    scoopTime = b.add("scoop.time").name("Scoop Time").range(0.04f, 0.3f).def(0.12f).unit("s").modulatable().group("Expression");
+    scoopOn = b.add("scoop.on").name("Scoop On").choices({"Top voice", "Top voice, leaps up", "Every note", "Every note, by velocity", "Accents"}).group("Expression");
+    scoopCurve = b.add("scoop.curve").name("Scoop Curve").choices({"Ease in", "S-curve", "Late snap"}).group("Expression");
+    scoopCross = b.add("scoop.cross").name("Crossover").range(1, 127).def(90).integer().group("Expression");
+    vibWidth = b.add("vib.depth").name("Vibrato").range(0, 100).def(0).unit("ct").modulatable().group("Expression");
+    vibRate = b.add("vib.rate").name("Vibrato Rate").range(3, 8).def(5.5f).unit("Hz").modulatable().group("Expression");
+    vibDelay = b.add("vib.delay").name("Vibrato Delay").range(0, sing::kNever).def(0.4f).unit("s").modulatable().group("Expression");
+    vibFade = b.add("vib.fade").name("Vibrato Fade In").range(0, 1.5f).def(0.5f).unit("s").modulatable().group("Expression");
+    vibOn = b.add("vib.on").name("Vibrato On").choices({"Top voice", "Every note"}).group("Expression");
+    vibNatural = b.add("vib.natural").name("Natural Variation").range(0, 1).def(0.5f).modulatable().group("Expression");
+    vibColour = b.add("vib.colour").name("Voice Colour").range(0, 1).def(0.3f).modulatable().group("Expression");
     b.kitDefault("arp.gate", 90); b.kitDefault("arp.rate", 6);   // a reed needs time to speak: 1/8
     b.kitDefault("arp.envMode", 0);   // and shapes its own notes
   }
@@ -150,15 +164,17 @@ struct ReedOrgan : Synth {
   // One pitch is one key on the board, so it's down while anything holds it.
   struct Key {
     bool held = false; int notes = 0; float gain = 1, seconds = 0.006f; double hz = 0;
+    sing::Line line; sing::Settings voice;   // its scoop and vibrato, and how it's to sing
     float bright = 0;                     // its Brightness
     float level = 1, fade = 1;            // the note's own level; what each block of a slow release leaves of it, per second
+    float scoop = 0;                      // Scoop, as this note has it
     std::array<float, kStops> volume{};   // each stop's, as a gain
     std::array<float, kStops> stop{};     // each stop as this note has it: its modulation can differ from the knob
     bool down() const { return held || notes > 0; }
     void up() { held = false; notes = 0; }
   };
   // What a note's voices say about it, block by block: the loudest, and the stops drawn furthest.
-  struct Heard { bool any = false; float level = 0, bright = -1; std::array<float, kStops> stop{}, volume{}; };
+  struct Heard { bool any = false; float level = 0, bright = -1, scoop = 0; sing::Settings voice; std::array<float, kStops> stop{}, volume{}; };
   std::array<Heard, 128> heard;
   std::array<Key, 128> keys;
   std::array<float, 128> scale{}; bool scaled = false;   // each key's pitch in the scale being played
@@ -175,6 +191,8 @@ struct ReedOrgan : Synth {
   std::array<float, reed::kMaxBuses> panL{}, panR{};
   Case cabinet;
   Noises noises;
+  sing::Wander<51> rateWander; sing::Wander<48> widthWander; double clock = 0, topAt = -1;   // every note wanders together
+  int topKey = -1, topBefore = -1, singer = -1;   // the melody's last note, the one before, and who has the vibrato
   bool playedLast = false, seeping = false;
   float zoneGain = 1;
   float sigh = 0;   // mL/s of leaking air you can hear
@@ -205,6 +223,9 @@ struct ReedOrgan : Synth {
         strayCents[i] = 6.f * static_cast<float>(rng.normal());   // a real harmonium's notes: 3 cents rms (calibration/)
         strayLevel[i] = 2.f * static_cast<float>(rng.normal());
       }
+    dsp::Rng wander(1886 + 44); rateWander.step = 0.45; widthWander.step = 0.6; clock = 0; topAt = -1; topKey = topBefore = singer = -1;
+    for (float& v : rateWander.at) v = wander.bipolar();
+    for (float& v : widthWander.at) v = wander.bipolar();
     dsp::Rng wear(1930);
     for (int s = 0; s < reed::kSets; ++s) {
       const int lo = reed::kSetInfo[s].lo, count = reed::kSetInfo[s].hi - lo + 1, first = reed::reedAt(reed::Set(s), lo);
@@ -266,13 +287,15 @@ struct ReedOrgan : Synth {
     if (opened > 0) noises.puff(zone(note), kPuff * opened * k.gain * k.level * static_cast<float>(std::sqrt(std::max(0.0, bellows.reservoir()) / kNormalWind)));
   }
   void tuneKey(int note, float unevenness) {
-    const Key k = holder(note); if (k.hz <= 0 || (!k.down() && k.fade >= 1)) return;
+    Key k = holder(note); if (k.hz <= 0 || (!k.down() && k.fade >= 1)) return;
+    const double sung = k.hz * std::exp2(k.line.cents / 1200);
     // Brighter is a little louder, most of all for high notes. Taken back out, so it only changes the tone.
     const float high = std::clamp(0.35f + 0.021f * static_cast<float>(note - reed::kLowKey), 0.35f, k.bright > 0 ? 1.f : 1.6f);
-    const float edge = dsp::dbToGain(kEdge * k.bright), even = dsp::dbToGain(-2.5f * high * std::tanh(2.2f * k.bright));
+    // (Not what the vibrato's colour adds: a voice does swell a little as it brightens.)
+    const float edge = dsp::dbToGain(kEdge * std::clamp(k.bright + static_cast<float>(k.line.colour / kEdge), -1.f, 1.f)), even = dsp::dbToGain(-2.5f * high * std::tanh(2.2f * k.bright));
     for (int s = 0; s < kStops; ++s) if (kStop[s].treble == (note >= reed::kSplit) && reed::hasReed(kStop[s].set, note)) {
       const int i = reed::reedAt(kStop[s].set, note);
-      bank.setFrequency(i, reed::soundingHz(kStop[s].set, k.hz) * std::exp2((reed::kFiled[i] + unevenness * strayCents[std::size_t(i)] - sunk(i)) / 1200.0));
+      bank.setFrequency(i, reed::soundingHz(kStop[s].set, sung) * std::exp2((reed::kFiled[i] + unevenness * strayCents[std::size_t(i)] - sunk(i)) / 1200.0));
       bank.setLevel(i, even * k.gain * k.level * k.volume[std::size_t(s)] * dsp::dbToGain(unevenness * strayLevel[std::size_t(i)]));
       bank.setEdge(i, edge);
     }
@@ -290,7 +313,7 @@ struct ReedOrgan : Synth {
           const float low = std::clamp(1 - std::log2(pitch[i] / 60) / 4, 0.f, 1.f);   // a big reed needs more air to speak at all
           want = (0.28f + 0.06f * crack + 0.27f * low) * k.stop[std::size_t(s)];
           if (opening[i] == 0) {
-            bank.setFrequency(int(i), reed::soundingHz(set, k.hz * std::exp2((scale[std::size_t(note)] - scale[std::size_t(from)]) / 12.0)) * std::exp2((reed::kFiled[i] + unevenness * strayCents[i] - sunk(int(i))) / 1200.0));
+            bank.setFrequency(int(i), reed::soundingHz(set, k.hz * std::exp2((scale[std::size_t(note)] - scale[std::size_t(from)]) / 12.0 + k.line.cents / 1200)) * std::exp2((reed::kFiled[i] + unevenness * strayCents[i] - sunk(int(i))) / 1200.0));
             bank.setLevel(int(i), k.gain * k.level * k.volume[std::size_t(s)] * (0.4f + 0.6f * crack) * (0.42f + 0.4f * low));
           } } }
         if (want != seep[i]) { seep[i] = want; bank.setOpening(int(i), std::max(opening[i], want), 0.08f); }
@@ -301,7 +324,7 @@ struct ReedOrgan : Synth {
   // Takes in what a note's voices said this block. They speak before processGlobal runs.
   void hear(int note) {
     const Heard& h = heard[std::size_t(note)]; Key& k = keys[std::size_t(note)];
-    if (h.any && k.down()) { k.level = h.level; k.stop = h.stop; k.volume = h.volume; k.bright = h.bright; }
+    if (h.any && k.down()) { k.level = h.level; k.stop = h.stop; k.volume = h.volume; k.bright = h.bright; k.voice = h.voice; k.scoop = h.scoop; }
   }
   // How long a note of the arpeggiator's or sequencer's lasts once it's let go: by its envelope, or its crossfade.
   float arpTail(GlobalContext& ctx) const {
@@ -311,6 +334,20 @@ struct ReedOrgan : Synth {
     return ctx.get(arpFade) * 0.01f * beats[std::clamp(ctx.choice(arpRate), 0, 11)] * 60 / static_cast<float>(ctx.transport().bpm);
   }
 
+  // A key goes down: is it the melody, does it scoop, does it get the vibrato?
+  void sings(GlobalContext& ctx, int note, float velocity) {
+    Key& key = keys[std::size_t(note)]; bool top = true;
+    for (int k = note + 1; k < 128; ++k) if (keys[std::size_t(k)].down()) top = false;
+    const int on = ctx.choice(scoopOn), who = ctx.choice(vibOn); int before = topKey;
+    if (top && topKey >= 0 && topKey < note && clock - topAt < sing::kChord) {   // a chord's notes come a few ms apart: the lower one wasn't the melody
+      before = topBefore; if (on == sing::Top || on == sing::Leaps) keys[std::size_t(topKey)].line.settle();
+    }
+    if (top && who == 0 && singer >= 0 && singer != note) keys[std::size_t(singer)].line.hush();
+    // It lands no sooner than the reed is at full voice, about 20 swings, so pitch and tone arrive together.
+    const double rise = key.hz > 0 ? std::min(0.2, 20 / key.hz) : 0;
+    key.line.start(sing::scoop(on, key.scoop, note, top, before, velocity, ctx.get(scoopCross)), std::max(double(ctx.get(scoopTime)), rise), ctx.choice(scoopCurve), who == 1 || top);
+    if (top) { topBefore = before; topKey = note; topAt = clock; singer = who == 0 ? note : -1; }
+  }
   void processGlobal(GlobalContext& ctx, Buffer& io) override {
     const int n = io.frames; const float unevenness = ctx.get(uneven), tch = ctx.get(touch);
     const float knock = kKnock * loud(ctx.get(actionNoise));
@@ -320,6 +357,7 @@ struct ReedOrgan : Synth {
       const float was = drawn[std::size_t(s)]; if (settled && (was == 0 || v == 0)) noises.hit(v == 0 ? Noises::StopIn : Noises::StopOut, kStop[s].treble ? 2 : 0, knock * 2, 0);
       drawn[std::size_t(s)] = v; moved = true; } }
     for (std::size_t s = 0; s < kStops; ++s) loudness[s] = dsp::dbToGain(ctx.get(volumes[s]));
+    const sing::Settings voice{ctx.get(vibWidth), ctx.get(vibRate), ctx.get(vibDelay), ctx.get(vibColour)}; const float dip = ctx.get(scoopDepth);
     const float bright = ctx.get(brightness), release = ctx.get(letGo);
     bank.setVoicing(ctx.get(bloom), ctx.get(ring), ctx.get(cells));
     const double span = n / ctx.sampleRate();
@@ -338,8 +376,9 @@ struct ReedOrgan : Synth {
         if (e.arp && !phrase.on && phrase.value <= 0) continue;   // the phrase is over
         Key& k = keys[std::size_t(e.note)]; const bool already = k.down();
         if (e.arp) ++k.notes; else k.held = true;
-        k.gain = already ? std::max(k.gain, e.gain) : e.gain; k.fade = 1; if (!already) { k.level = 1; k.stop = drawn; k.volume = loudness; k.bright = bright; }
+        k.gain = already ? std::max(k.gain, e.gain) : e.gain; k.fade = 1; if (!already) { k.level = 1; k.stop = drawn; k.volume = loudness; k.bright = bright; k.voice = voice; k.scoop = dip; }
         hear(e.note); k.seconds = dsp::lerp(0.020f, dsp::lerp(0.060f, 0.005f, e.vel), tch);
+        if (!already) sings(ctx, e.note, e.vel);
         if (!onBoard(e.note) || already) continue;   // nothing moves: the key is down
         if (k.level > 0) noises.hit(Noises::KeyDown, zone(e.note), clack * knock * e.gain * (0.35f + 0.9f * e.vel), k.seconds * 0.7);
         for (const int note : {int(e.note), partner(e.note)}) if (onBoard(note)) { tuneKey(note, unevenness); setKey(note, k.seconds); }
@@ -355,11 +394,13 @@ struct ReedOrgan : Synth {
         setKey(e.note, shut); setKey(partner(e.note), shut);
       }
     }
+    const float fadesIn = ctx.get(vibFade), natural = ctx.get(vibNatural); const double rateNow = rateWander(clock), widthNow = widthWander(clock); clock += span;
+    for (Key& k : keys) if (k.down() || k.fade < 1) k.line.step(span, k.voice, fadesIn, natural, rateNow, widthNow);
     std::array<bool, 128> shifted{};
     { float most = 0; for (const Key& k : keys) if (k.down()) most = std::max(most, k.gain); if (most > 0) zoneGain = most; }   // the feet creak as loudly as what's played, in a zone turned down
     for (int note = 0; note < 128; ++note) {
       Key& k = keys[std::size_t(note)]; const bool said = heard[std::size_t(note)].any;
-      if (k.down()) { const auto was = k.stop; const bool open = k.level > 0; hear(note); if (!said) { k.volume = loudness; k.bright = bright; if (moved) k.stop = drawn; } shifted[std::size_t(note)] = k.stop != was || open != (k.level > 0); }
+      if (k.down()) { const auto was = k.stop; const bool open = k.level > 0; hear(note); if (!said) { k.volume = loudness; k.bright = bright; k.voice = voice; if (moved) k.stop = drawn; } shifted[std::size_t(note)] = k.stop != was || open != (k.level > 0); }
       else if (k.fade < 1) { k.level *= static_cast<float>(std::pow(k.fade, span)); if (k.level < 1e-4f) { k.level = 0; k.fade = 1; } }
       heard[std::size_t(note)].any = false;
     }
@@ -440,6 +481,7 @@ void KeyVoice::render(VoiceContext& ctx, Buffer&) {
   if (ctx.arpNote()) level *= synth.phrase.value;
   if (ctx.arpNote() && ctx.choice(synth.arpEnvMode) != 0) level *= std::max(1e-4f, ctx.arpEnv());   // the pallet stays open under it
   ReedOrgan::Heard& h = synth.heard[note]; if (!h.any) h = {}; h.any = true; h.level = std::max(h.level, level); h.bright = std::max(h.bright, ctx.get(synth.brightness));
+  h.scoop = ctx.get(synth.scoopDepth); h.voice = {ctx.get(synth.vibWidth), ctx.get(synth.vibRate), ctx.get(synth.vibDelay), ctx.get(synth.vibColour)};
   const float lever = ctx.get(synth.grand);
   for (int s = 0; s < kStops; ++s) if (kStop[s].treble == (int(note) >= reed::kSplit)) { const float v = std::max(ctx.get(synth.stops[std::size_t(s)]), lever); h.stop[std::size_t(s)] = std::max(h.stop[std::size_t(s)], v < 0.02f ? 0.f : v);
     h.volume[std::size_t(s)] = std::max(h.volume[std::size_t(s)], dsp::dbToGain(ctx.get(synth.volumes[std::size_t(s)]))); }

@@ -1,0 +1,20 @@
+{
+  "synthkit": 1,
+  "synth": "reed-organ",
+  "patchVersion": 1,
+  "name": "Blues Scoop",
+  "params": {
+    "stop.viola": 0.6,
+    "stop.flute": 0.6,
+    "scoop.depth": 100,
+    "scoop.time": 0.14,
+    "scoop.on": 4,
+    "scoop.cross": 80,
+    "scoop.curve": 2,
+    "vib.depth": 26,
+    "vib.delay": 0.35,
+    "vib.colour": 0.6,
+    "vib.natural": 0.7,
+    "voice.brightness": 0.2
+  }
+}
