@@ -15,7 +15,8 @@
     "vib.depth": 28,
     "vib.delay": 2.5,
     "vib.natural": 0.6,
-    "vib.colour": 0.5
+    "vib.colour": 0.5,
+    "key.volume": 0.5
   },
   "mod": [
     {
