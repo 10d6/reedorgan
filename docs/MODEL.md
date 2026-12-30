@@ -234,14 +234,17 @@ notes. *Age* adds to each of the five.
 - **Leaks:** air lost through the cloth, less air moved by each stroke, and a smaller
   reserve. The automatic player doesn't allow for it, so at full one note loses 3 dB and
   a big chord 10. By foot, the wind is gone two seconds after the last stroke.
-- **Buzz:** up to a fifth of each row. When such a tongue passes through its slot it
-  usually strikes: a 1 ms ring at 1.4 to 5 kHz, harder the wider it swings. A sound added to
+- **Buzz:** up to nearly half of each row. When such a tongue passes through its slot it
+  usually strikes: a 2 ms ring at 1.4 to 5 kHz, harder the wider it swings. A sound added to
   the note, not a contact in the reed's own motion.
-- **Bleed:** up to two cells in five have a cracked wall, and a crack lets a sounding
+- **Bleed:** up to seven cells in ten have a cracked wall, and a crack lets a sounding
   neighbour's air lift that reed's pallet part way. It speaks by itself, late and flat,
-  15 to 30 dB down. In the lowest octave it often barely speaks.
+  mostly 8 to 15 dB down at full.
 - **Creaks:** trains of slips knocking iron (520 to 1000 a second, a squeal) or wood (34 falling
   to 19, a creak) as a foot lands, and louder keys and pallets.
+
+Buzz, Bleed and Creaks were first set 15 to 30 dB under the note, and couldn't be heard in
+playing. They're now set by how far they stand above what the music masks.
 
 Left out: stuck notes ("cyphers"), which would never stop; verdigris and cracked tongues.
 

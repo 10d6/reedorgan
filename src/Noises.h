@@ -52,7 +52,7 @@ class Noises {
   // A loose tongue or rivet strikes brass, once in a swing. Never quite the same twice.
   void rattle(int zone, float hz, float amount) {
     Rattle* r = &rattle_[0]; for (Rattle& o : rattle_) { if (o.energy < 1e-7f) { r = &o; break; } if (o.energy < r->energy) r = &o; }
-    const double w = 6.283185307 * std::min(double(hz), 0.4 * rate_) / rate_, d = std::exp(-1 / (0.0012 * rate_));
+    const double w = 6.283185307 * std::min(double(hz), 0.4 * rate_) / rate_, d = std::exp(-1 / (0.002 * rate_));
     r->zone = std::clamp(zone, 0, kZones - 1); r->a = float(2 * d * std::cos(w)); r->b = float(d * d); r->y1 = amount * float(std::sin(w)); r->y2 = 0; r->energy = 1;
   }
   // Dry leather and hinges: slip after slip, `from` to `to` a second, each knocking the wood or iron at `hz`.
