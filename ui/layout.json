@@ -4,350 +4,431 @@
   },
   "sections": [
     {
-      "title": "Bass stops",
-      "info": "Keys up to B3. Click a stop to draw it or push it in, or drag it part way. A half-drawn stop is softer and slightly flat, as on a real organ. Bourdon is a flute an octave below the keys; Sub-Bass covers only the lowest 13 keys, with more bite. I Forte props the bass half of the swell open. The small knob under each stop sets how loud it is without changing its tone or pitch, which no real organ can do.",
-      "controls": [
-        {
-          "type": "drawknob",
-          "params": [
-            "stop.bourdon.bass"
-          ]
-        },
-        {
-          "param": "volume.bourdon.bass",
-          "label": "Volume",
-          "size": "small"
-        },
-        {
-          "type": "drawknob",
-          "params": [
-            "stop.subbass"
-          ]
-        },
-        {
-          "param": "volume.subbass",
-          "label": "Volume",
-          "size": "small"
-        },
-        {
-          "type": "drawknob",
-          "params": [
-            "stop.melodia"
-          ]
-        },
-        {
-          "param": "volume.melodia",
-          "label": "Volume",
-          "size": "small"
-        },
-        {
-          "type": "drawknob",
-          "params": [
-            "stop.dolce"
-          ]
-        },
-        {
-          "param": "volume.dolce",
-          "label": "Volume",
-          "size": "small"
-        },
-        {
-          "type": "drawknob",
-          "params": [
-            "stop.viola"
-          ]
-        },
-        {
-          "param": "volume.viola",
-          "label": "Volume",
-          "size": "small"
-        },
-        {
-          "type": "drawknob",
-          "params": [
-            "stop.forte1"
-          ]
-        }
-      ]
-    },
-    {
-      "title": "Treble stops",
-      "info": "Keys from C4 up. Diapason carries on the bass Melodia's own row of reeds; the Melodia here is a separate, rounder flute. Bourdon is a flute an octave below the keys. Vox Jubilante is tuned sharp of the Diapason, so the two beat together. II Forte props the treble half of the swell open.",
-      "controls": [
-        {
-          "type": "drawknob",
-          "params": [
-            "stop.bourdon.treble"
-          ]
-        },
-        {
-          "param": "volume.bourdon.treble",
-          "label": "Volume",
-          "size": "small"
-        },
-        {
-          "type": "drawknob",
-          "params": [
-            "stop.diapason"
-          ]
-        },
-        {
-          "param": "volume.diapason",
-          "label": "Volume",
-          "size": "small"
-        },
-        {
-          "type": "drawknob",
-          "params": [
-            "stop.melodia.treble"
-          ]
-        },
-        {
-          "param": "volume.melodia.treble",
-          "label": "Volume",
-          "size": "small"
-        },
-        {
-          "type": "drawknob",
-          "params": [
-            "stop.dulciana"
-          ]
-        },
-        {
-          "param": "volume.dulciana",
-          "label": "Volume",
-          "size": "small"
-        },
-        {
-          "type": "drawknob",
-          "params": [
-            "stop.flute"
-          ]
-        },
-        {
-          "param": "volume.flute",
-          "label": "Volume",
-          "size": "small"
-        },
-        {
-          "type": "drawknob",
-          "params": [
-            "stop.vox"
-          ]
-        },
-        {
-          "param": "volume.vox",
-          "label": "Volume",
-          "size": "small"
-        },
-        {
-          "type": "drawknob",
-          "params": [
-            "stop.forte2"
-          ]
-        }
-      ]
-    },
-    {
-      "title": "Couplers",
-      "info": "Each key also opens the valve an octave away: down from the keys below middle C, up from middle C. It takes twice the wind.",
-      "controls": [
-        {
-          "type": "drawknob",
-          "params": [
-            "couple.bass"
-          ],
-          "onOff": true
-        },
-        {
-          "type": "drawknob",
-          "params": [
-            "couple.treble"
-          ],
-          "onOff": true
-        }
-      ]
-    },
-    {
-      "title": "Vox Humana",
-      "info": "A cardboard paddle turning in front of the reeds, driven by the organ's own wind. It takes a couple of seconds to get going, and turns faster with more wind. Half drawn, it turns slowly.",
-      "controls": [
-        {
-          "type": "drawknob",
-          "params": [
-            "stop.voxhumana"
-          ]
-        },
-        {
-          "type": "fanGauge"
-        },
-        {
-          "param": "fan.depth",
-          "info": "How much of the opening the paddle covers as it passes."
-        },
-        {
-          "param": "fan.beats",
-          "info": "Pulses a second at normal wind (600 Pa)."
-        }
-      ]
-    },
-    {
-      "title": "Wind",
-      "info": "Two treadles draw air out of a reservoir, and every reed lets some back in. Big chords make it sag until the player catches up.",
-      "controls": [
-        {
-          "type": "windGauge"
-        },
-        {
-          "type": "treadles"
-        },
-        {
-          "param": "wind.pressure",
-          "size": "large",
-          "info": "The wind the automatic player holds: harder pumping is louder, brighter and a touch flat, and at zero the organ falls silent. It takes a second or two to swell; Direct Wind follows at once."
-        },
-        {
-          "param": "wind.auto",
-          "label": "Automatic",
-          "info": "Someone pumps for you, and pumps harder as a big chord lands. Turn it off to do it yourself: hold and release the two treadles in turn (or the left and right arrow keys, or your soft and sustain pedals)."
-        },
-        {
-          "param": "wind.direct",
-          "label": "Direct Wind",
-          "info": "Shuts off the reservoir, so the wind follows the feet at once: good for swells with the mod wheel. By foot, you have to keep pumping."
-        },
-        {
-          "param": "wind.tread",
-          "label": "Treading",
-          "info": "How fast your own feet go down: full strokes a minute with no wind to push against. Slower is smoother and moves less air. The automatic player doesn't use it."
-        },
-        {
-          "param": "wind.left",
-          "label": "Left",
-          "size": "small",
-          "info": "How far down the left treadle is held. It's here to be modulated: with Automatic off, a slow LFO on each treadle, one of them turned the other way, does the pumping. The foot goes there at the Treading speed, so a fast LFO only gets it part of the way."
-        },
-        {
-          "param": "wind.right",
-          "label": "Right",
-          "size": "small",
-          "info": "How far down the right treadle is held."
-        }
-      ]
-    },
-    {
-      "title": "Grand Organ and swell",
-      "info": "Grand Organ brings on every stop at once, however few are drawn: part way, it's a crescendo. The swell opens the lids over the reeds, for a modest rise in level and brightness; the Forte stops hold them open. On a real organ, both are levers for the knees.",
-      "controls": [
-        {
-          "param": "grand",
-          "type": "slider"
-        },
-        {
-          "param": "swell",
-          "type": "slider"
-        }
-      ]
-    },
-    {
-      "title": "Noises",
-      "info": "The sounds an organ makes besides its notes. At zero each is off.",
-      "controls": [
-        {
-          "param": "noise.air",
-          "info": "Air rushing through the reeds. The default matches a recorded harmonium: quiet."
-        },
-        {
-          "param": "noise.action",
-          "label": "Keys",
-          "info": "Keys landing, valves closing, stops moving."
-        },
-        {
-          "param": "noise.feet",
-          "label": "Pedals",
-          "info": "The treadles and the air they push. You hear them only while notes sound, or when you tread yourself."
-        }
-      ]
-    },
-    {
-      "title": "Reeds and room",
-      "controls": [
-        {
-          "param": "key.touch",
-          "info": "How much a faster key opens its valve faster. It changes the start of a note, never its loudness."
-        },
-        {
-          "param": "reeds.uneven",
-          "info": "Small differences in tuning and level from reed to reed."
-        },
-        {
-          "param": "case.body",
-          "info": "How much the wooden case rings with the reeds. At zero you hear them bare."
-        },
-        {
-          "param": "room.mix"
-        }
-      ]
-    },
-    {
-      "title": "Voicing",
-      "info": "What the person who voiced the reeds would have settled, and what we can only guess at. As they come, these are our best estimate.",
-      "controls": [
-        {
-          "param": "voice.brightness",
-          "info": "How much of the reeds' edge comes through. Nobody has published how bright these organs were. It can differ from note to note: try Velocity on it in Modulation."
-        },
-        {
-          "param": "voice.bloom",
-          "info": "How much a note starts pure and brightens as its reed gets going. At zero the reeds do only what they do by themselves. Slow low reeds show it most. Less wind darkens the tone too."
-        },
-        {
-          "param": "voice.release",
-          "info": "How long a let-go key's valve takes to shut. The note is gone before it's fully closed."
-        },
-        {
-          "param": "voice.ring",
-          "info": "How long, and how loudly, a reed rings on behind its shut valve."
-        },
-        {
-          "param": "voice.cells",
-          "info": "How strongly the small chamber each reed sits in colours its sound. The flutes, Bourdon and treble Melodia, have wooden tubes instead and don't change."
-        }
-      ]
-    },
-    {
-      "title": "Age",
-      "info": "What years of use and neglect do. The faults are the ones restorers describe; how strong each gets is our judgement. Which notes suffer is fixed, so you can get to know your organ's bad ones.",
-      "controls": [
-        {
-          "param": "age.all",
-          "info": "Adds to all five at once.",
-          "size": "large"
-        },
-        {
-          "param": "age.dirt",
-          "info": "Dust in the reeds. They go flat, soft and slow to speak, each to its own degree, and the small high ones most."
-        },
-        {
-          "param": "age.leaks",
-          "info": "Worn feeders, holes in the cloth and tired springs. The wind sinks under chords and is gone soon after the feet stop. Treading for yourself shows it best."
-        },
-        {
-          "param": "age.buzz",
-          "info": "Loose rivets and tongues that touch brass: a few notes rattle, and more as it's turned up."
-        },
-        {
-          "param": "age.bleed",
-          "info": "Cracked walls between the reeds' cells, so some notes faintly sound their neighbour too."
-        },
-        {
-          "param": "age.creaks",
-          "info": "A squealing hinge and creaking leather as the feet go down, and keys and valves that clack."
-        }
-      ]
-    },
-    {
       "tabs": [
+        {
+          "title": "Organ",
+          "sections": [
+            {
+              "title": "Bass stops",
+              "info": "Keys up to B3. Click a stop to draw it or push it in, or drag it part way. A half-drawn stop is softer and slightly flat, as on a real organ. Bourdon is a flute an octave below the keys; Sub-Bass covers only the lowest 13 keys, with more bite. I Forte props the bass half of the swell open. The small knob under each stop sets how loud it is without changing its tone or pitch, which no real organ can do.",
+              "controls": [
+                {
+                  "type": "drawknob",
+                  "params": [
+                    "stop.bourdon.bass"
+                  ]
+                },
+                {
+                  "param": "volume.bourdon.bass",
+                  "label": "Volume",
+                  "size": "small"
+                },
+                {
+                  "type": "drawknob",
+                  "params": [
+                    "stop.subbass"
+                  ]
+                },
+                {
+                  "param": "volume.subbass",
+                  "label": "Volume",
+                  "size": "small"
+                },
+                {
+                  "type": "drawknob",
+                  "params": [
+                    "stop.melodia"
+                  ]
+                },
+                {
+                  "param": "volume.melodia",
+                  "label": "Volume",
+                  "size": "small"
+                },
+                {
+                  "type": "drawknob",
+                  "params": [
+                    "stop.dolce"
+                  ]
+                },
+                {
+                  "param": "volume.dolce",
+                  "label": "Volume",
+                  "size": "small"
+                },
+                {
+                  "type": "drawknob",
+                  "params": [
+                    "stop.viola"
+                  ]
+                },
+                {
+                  "param": "volume.viola",
+                  "label": "Volume",
+                  "size": "small"
+                },
+                {
+                  "type": "drawknob",
+                  "params": [
+                    "stop.forte1"
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Treble stops",
+              "info": "Keys from C4 up. Diapason carries on the bass Melodia's own row of reeds; the Melodia here is a separate, rounder flute. Bourdon is a flute an octave below the keys. Vox Jubilante is tuned sharp of the Diapason, so the two beat together. II Forte props the treble half of the swell open.",
+              "controls": [
+                {
+                  "type": "drawknob",
+                  "params": [
+                    "stop.bourdon.treble"
+                  ]
+                },
+                {
+                  "param": "volume.bourdon.treble",
+                  "label": "Volume",
+                  "size": "small"
+                },
+                {
+                  "type": "drawknob",
+                  "params": [
+                    "stop.diapason"
+                  ]
+                },
+                {
+                  "param": "volume.diapason",
+                  "label": "Volume",
+                  "size": "small"
+                },
+                {
+                  "type": "drawknob",
+                  "params": [
+                    "stop.melodia.treble"
+                  ]
+                },
+                {
+                  "param": "volume.melodia.treble",
+                  "label": "Volume",
+                  "size": "small"
+                },
+                {
+                  "type": "drawknob",
+                  "params": [
+                    "stop.dulciana"
+                  ]
+                },
+                {
+                  "param": "volume.dulciana",
+                  "label": "Volume",
+                  "size": "small"
+                },
+                {
+                  "type": "drawknob",
+                  "params": [
+                    "stop.flute"
+                  ]
+                },
+                {
+                  "param": "volume.flute",
+                  "label": "Volume",
+                  "size": "small"
+                },
+                {
+                  "type": "drawknob",
+                  "params": [
+                    "stop.vox"
+                  ]
+                },
+                {
+                  "param": "volume.vox",
+                  "label": "Volume",
+                  "size": "small"
+                },
+                {
+                  "type": "drawknob",
+                  "params": [
+                    "stop.forte2"
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Couplers",
+              "info": "Each key also opens the valve an octave away: down from the keys below middle C, up from middle C. It takes twice the wind.",
+              "controls": [
+                {
+                  "type": "drawknob",
+                  "params": [
+                    "couple.bass"
+                  ],
+                  "onOff": true
+                },
+                {
+                  "type": "drawknob",
+                  "params": [
+                    "couple.treble"
+                  ],
+                  "onOff": true
+                }
+              ]
+            },
+            {
+              "title": "Vox Humana",
+              "info": "A cardboard paddle turning in front of the reeds, driven by the organ's own wind. It takes a couple of seconds to get going, and turns faster with more wind. Half drawn, it turns slowly.",
+              "controls": [
+                {
+                  "type": "drawknob",
+                  "params": [
+                    "stop.voxhumana"
+                  ]
+                },
+                {
+                  "type": "fanGauge"
+                },
+                {
+                  "param": "fan.depth",
+                  "info": "How much of the opening the paddle covers as it passes."
+                },
+                {
+                  "param": "fan.beats",
+                  "info": "Pulses a second at normal wind (600 Pa)."
+                }
+              ]
+            },
+            {
+              "title": "Wind",
+              "info": "Two treadles draw air out of a reservoir, and every reed lets some back in. Big chords make it sag until the player catches up.",
+              "controls": [
+                {
+                  "type": "windGauge"
+                },
+                {
+                  "type": "treadles"
+                },
+                {
+                  "param": "wind.pressure",
+                  "size": "large",
+                  "info": "The wind the automatic player holds: harder pumping is louder, brighter and a touch flat, and at zero the organ falls silent. It takes a second or two to swell; Direct Wind follows at once."
+                },
+                {
+                  "param": "wind.auto",
+                  "label": "Automatic",
+                  "info": "Someone pumps for you, and pumps harder as a big chord lands. Turn it off to do it yourself: hold and release the two treadles in turn (or the left and right arrow keys, or your soft and sustain pedals)."
+                },
+                {
+                  "param": "wind.direct",
+                  "label": "Direct Wind",
+                  "info": "Shuts off the reservoir, so the wind follows the feet at once: good for swells with the mod wheel. By foot, you have to keep pumping."
+                },
+                {
+                  "param": "wind.tread",
+                  "label": "Treading",
+                  "info": "How fast your own feet go down: full strokes a minute with no wind to push against. Slower is smoother and moves less air. The automatic player doesn't use it."
+                },
+                {
+                  "param": "wind.left",
+                  "label": "Left",
+                  "size": "small",
+                  "info": "How far down the left treadle is held. It's here to be modulated: with Automatic off, a slow LFO on each treadle, one of them turned the other way, does the pumping. The foot goes there at the Treading speed, so a fast LFO only gets it part of the way."
+                },
+                {
+                  "param": "wind.right",
+                  "label": "Right",
+                  "size": "small",
+                  "info": "How far down the right treadle is held."
+                }
+              ]
+            },
+            {
+              "title": "Grand Organ and swell",
+              "info": "Grand Organ brings on every stop at once, however few are drawn: part way, it's a crescendo. The swell opens the lids over the reeds, for a modest rise in level and brightness; the Forte stops hold them open. On a real organ, both are levers for the knees.",
+              "controls": [
+                {
+                  "param": "grand",
+                  "type": "slider"
+                },
+                {
+                  "param": "swell",
+                  "type": "slider"
+                }
+              ]
+            },
+            {
+              "title": "Noises",
+              "info": "The sounds an organ makes besides its notes. At zero each is off.",
+              "controls": [
+                {
+                  "param": "noise.air",
+                  "info": "Air rushing through the reeds. The default matches a recorded harmonium: quiet."
+                },
+                {
+                  "param": "noise.action",
+                  "label": "Keys",
+                  "info": "Keys landing, valves closing, stops moving."
+                },
+                {
+                  "param": "noise.feet",
+                  "label": "Pedals",
+                  "info": "The treadles and the air they push. You hear them only while notes sound, or when you tread yourself."
+                }
+              ]
+            },
+            {
+              "title": "Reeds and room",
+              "controls": [
+                {
+                  "param": "key.touch",
+                  "info": "How much a faster key opens its valve faster. It changes the start of a note, never its loudness."
+                },
+                {
+                  "param": "reeds.uneven",
+                  "info": "Small differences in tuning and level from reed to reed."
+                },
+                {
+                  "param": "case.body",
+                  "info": "How much the wooden case rings with the reeds. At zero you hear them bare."
+                },
+                {
+                  "param": "room.mix"
+                }
+              ]
+            },
+            {
+              "title": "Voicing",
+              "info": "What the person who voiced the reeds would have settled, and what we can only guess at. As they come, these are our best estimate.",
+              "controls": [
+                {
+                  "param": "voice.brightness",
+                  "info": "How much of the reeds' edge comes through. Nobody has published how bright these organs were. It can differ from note to note: try Velocity on it in Modulation."
+                },
+                {
+                  "param": "voice.bloom",
+                  "info": "How much a note starts pure and brightens as its reed gets going. At zero the reeds do only what they do by themselves. Slow low reeds show it most. Less wind darkens the tone too."
+                },
+                {
+                  "param": "voice.release",
+                  "info": "How long a let-go key's valve takes to shut. The note is gone before it's fully closed."
+                },
+                {
+                  "param": "voice.ring",
+                  "info": "How long, and how loudly, a reed rings on behind its shut valve."
+                },
+                {
+                  "param": "voice.cells",
+                  "info": "How strongly the small chamber each reed sits in colours its sound. The flutes, Bourdon and treble Melodia, have wooden tubes instead and don't change."
+                }
+              ]
+            },
+            {
+              "title": "Age",
+              "info": "What years of use and neglect do. The faults are the ones restorers describe; how strong each gets is our judgement. Which notes suffer is fixed, so you can get to know your organ's bad ones.",
+              "controls": [
+                {
+                  "param": "age.all",
+                  "info": "Adds to all five at once.",
+                  "size": "large"
+                },
+                {
+                  "param": "age.dirt",
+                  "info": "Dust in the reeds. They go flat, soft and slow to speak, each to its own degree, and the small high ones most."
+                },
+                {
+                  "param": "age.leaks",
+                  "info": "Worn feeders, holes in the cloth and tired springs. The wind sinks under chords and is gone soon after the feet stop. Treading for yourself shows it best."
+                },
+                {
+                  "param": "age.buzz",
+                  "info": "Loose rivets and tongues that touch brass: a few notes rattle, and more as it's turned up."
+                },
+                {
+                  "param": "age.bleed",
+                  "info": "Cracked walls between the reeds' cells, so some notes faintly sound their neighbour too."
+                },
+                {
+                  "param": "age.creaks",
+                  "info": "A squealing hinge and creaking leather as the feet go down, and keys and valves that clack."
+                }
+              ]
+            },
+            {
+              "accordion": [
+                {
+                  "title": "Stops as dials",
+                  "collapsed": true,
+                  "info": "The same controls, for typing an exact value, or right-clicking to choose MIDI learn or Modulate.",
+                  "controls": [
+                    {
+                      "param": "stop.subbass",
+                      "size": "small"
+                    },
+                    {
+                      "param": "stop.melodia",
+                      "size": "small"
+                    },
+                    {
+                      "param": "stop.dolce",
+                      "size": "small"
+                    },
+                    {
+                      "param": "stop.viola",
+                      "size": "small"
+                    },
+                    {
+                      "param": "stop.diapason",
+                      "size": "small"
+                    },
+                    {
+                      "param": "stop.dulciana",
+                      "size": "small"
+                    },
+                    {
+                      "param": "stop.flute",
+                      "size": "small"
+                    },
+                    {
+                      "param": "stop.vox",
+                      "size": "small"
+                    },
+                    {
+                      "param": "stop.melodia.treble",
+                      "size": "small"
+                    },
+                    {
+                      "param": "stop.bourdon.bass",
+                      "size": "small"
+                    },
+                    {
+                      "param": "stop.bourdon.treble",
+                      "size": "small"
+                    },
+                    {
+                      "param": "stop.forte1",
+                      "size": "small"
+                    },
+                    {
+                      "param": "stop.forte2",
+                      "size": "small"
+                    },
+                    {
+                      "param": "stop.voxhumana",
+                      "size": "small"
+                    },
+                    {
+                      "param": "couple.bass",
+                      "size": "small"
+                    },
+                    {
+                      "param": "couple.treble",
+                      "size": "small"
+                    }
+                  ]
+                }
+              ],
+              "wide": true
+            }
+          ]
+        },
         {
           "title": "Arpeggiator and sequencer",
           "sections": [
@@ -401,82 +482,6 @@
           ]
         }
       ]
-    },
-    {
-      "accordion": [
-        {
-          "title": "Stops as dials",
-          "collapsed": true,
-          "info": "The same controls, for typing an exact value, or right-clicking to choose MIDI learn or Modulate.",
-          "controls": [
-            {
-              "param": "stop.subbass",
-              "size": "small"
-            },
-            {
-              "param": "stop.melodia",
-              "size": "small"
-            },
-            {
-              "param": "stop.dolce",
-              "size": "small"
-            },
-            {
-              "param": "stop.viola",
-              "size": "small"
-            },
-            {
-              "param": "stop.diapason",
-              "size": "small"
-            },
-            {
-              "param": "stop.dulciana",
-              "size": "small"
-            },
-            {
-              "param": "stop.flute",
-              "size": "small"
-            },
-            {
-              "param": "stop.vox",
-              "size": "small"
-            },
-            {
-              "param": "stop.melodia.treble",
-              "size": "small"
-            },
-            {
-              "param": "stop.bourdon.bass",
-              "size": "small"
-            },
-            {
-              "param": "stop.bourdon.treble",
-              "size": "small"
-            },
-            {
-              "param": "stop.forte1",
-              "size": "small"
-            },
-            {
-              "param": "stop.forte2",
-              "size": "small"
-            },
-            {
-              "param": "stop.voxhumana",
-              "size": "small"
-            },
-            {
-              "param": "couple.bass",
-              "size": "small"
-            },
-            {
-              "param": "couple.treble",
-              "size": "small"
-            }
-          ]
-        }
-      ],
-      "wide": true
     }
   ],
   "keyboard": {
