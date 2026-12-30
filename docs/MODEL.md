@@ -198,9 +198,10 @@ stops as that note has them. Off, the sound is unchanged to the last bit.
 
 - **One pitch is one key.** Overlapping notes hold it down; it's struck again only
   once it has come up.
-- **Tune and Pan Offset** are ours: the kit's own can't be modulated.
-- **Per note:** the stops, Grand Organ, `sk.level`, `sk.pitch`, Tune Offset. Everything else is
+- **Per note:** the stops, Grand Organ, `sk.level`, `sk.pitch`, `sk.a4` (Tune). Everything else is
   shared, so per-note sources don't move it.
+- **Pan** (`sk.pan`) is the kit's, at the output. It places single notes by panning their
+  voices, and ours are silent, so only shared sources move it.
 - **Note envelope:** off by default. It fades the reed under an open pallet; a release
   over 60 ms also lets the pallet down that slowly.
 - **Phrase envelope:** followed here (`Phrase`), since the kit's shapes only voices and
