@@ -85,6 +85,11 @@ static void speed() {
 static void fan() {
   std::puts("Fan tremolo (a rebuilt one: 5.25 beats/s; twice the air, at most 1.41 times the speed):");
   double at[3]; int n = 0; const double dt = 32 / 48000.0;
+  for (double set : {2.5, 8., 12.}) {   // the slowest and faster than any real one: as quick to start and stop, and it still parks
+    double up = 0, stop = 0, slowest = 0; bool parks = true; Fan f; f.reset();
+    for (double t = 0; t < 10; t += dt) { f.advance(dt, 1, 600, set); if (up == 0 && f.beats() > 0.9 * set) up = t; } const double got = f.beats();
+    for (int i = 0; i < 400; ++i) { for (int k = 0; k < 7; ++k) f.advance(dt, 1, 600, set); Fan g = f; stop = 0; for (double t = 0; t < 6; t += dt) { g.advance(dt, 0, 600, set); if (stop == 0 && g.still()) stop = t; } parks = parks && g.still() && g.cover(3) < 0.01f; slowest = std::max(slowest, stop); }
+    std::printf("  set to %4.1f: %.2f beats/s, up to speed in %.1f s, stops within %.1f s\n", set, got, up, slowest); check(std::fabs(got - set) < 0.1 && up < 3 && slowest < 3.5 && parks, "the fan at other speeds"); }
   for (double p : {300., 600., 900.}) {
     Fan f; f.reset(); double t = 0, up = 0; for (; t < 10; t += dt) { f.advance(dt, 1, p, 5.25); if (up == 0 && f.beats() > 0.9 * 5.25 * std::pow(p / 600, 0.25)) up = t; }
     at[n++] = f.beats(); double stop = 0; for (t = 0; t < 20; t += dt) { f.advance(dt, 0, p, 5.25); if (stop == 0 && f.still()) stop = t; }

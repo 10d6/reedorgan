@@ -94,7 +94,9 @@ as speed squared, rubbing bearings; pushed in, a brake and a weight that parks i
 edge-on. At 600 Pa it gives 5.25 beats a second, two a turn, like the one rebuilt
 paddle on record. It gives 4.3 at 300 Pa and 5.9 at 900: at most 1.41 times the
 speed for twice the air. It takes about 2.3 s to get going and 1 to 3 to stop. A
-stop drawn half way gives 3.4; under about an eighth it doesn't turn.
+stop drawn half way gives 3.4; under about an eighth it doesn't turn. *Beats* goes up to
+12, faster than any we know of; above 5.25 the motor, brake and weight grow with it, so it
+starts and stops as quickly.
 
 What it covers loses mostly highs and a little level. At the default depth, treble
 above 2 kHz swings about 7 dB and the lows about 3. **The depth is by ear:** nothing

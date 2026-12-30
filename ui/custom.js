@@ -78,7 +78,7 @@ export function register(sk) {
   };
   // In inches of water, as an organ builder reads it.
   sk.widget("windGauge", (el, ctx) => gauge(el, ctx, { source: "wind.now", label: "Wind", full: 4, step: 1, per: 1000 / 249, words: (v) => v.toFixed(1) + " in. of water" }));
-  sk.widget("fanGauge", (el, ctx) => { el.classList.add("small"); gauge(el, ctx, { source: "fan.now", label: "Fan speed", full: 8, step: 2, per: 10, words: (v) => (v < 0.05 ? "Still" : v.toFixed(1) + " a second") }); });
+  sk.widget("fanGauge", (el, ctx) => { el.classList.add("small"); gauge(el, ctx, { source: "fan.now", label: "Fan speed", full: 12, step: 3, per: 15, words: (v) => (v < 0.05 ? "Still" : v.toFixed(1) + " a second") }); });
 
   // The treadles. Hold one to tread; they also show the automatic player's feet.
   sk.widget("treadles", (el, ctx) => {

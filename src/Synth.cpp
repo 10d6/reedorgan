@@ -74,7 +74,7 @@ struct ReedOrgan : Synth {
     uneven = b.add("reeds.uneven").name("Unevenness").range(0, 1).def(0.4).modulatable().group("Action");
     fanStop = b.add("stop.voxhumana").name("Vox Humana").range(0, 1).def(0).modulatable().group("Vox Humana").cc(92);   // CC 92 is MIDI's tremolo
     fanDepth = b.add("fan.depth").name("Depth").range(0, 1).def(0.6).modulatable().smoothing(30).group("Vox Humana");
-    fanBeats = b.add("fan.beats").name("Beats").range(2.5, 8).def(5.25).modulatable().unit("Hz").group("Vox Humana");
+    fanBeats = b.add("fan.beats").name("Beats").range(2.5, 12).def(5.25).modulatable().unit("Hz").group("Vox Humana");
     airNoise = b.add("noise.air").name("Air").range(0, 1).def(0.5).modulatable().group("Noises");
     actionNoise = b.add("noise.action").name("Keys and Stops").range(0, 1).def(0.4).modulatable().group("Noises");
     footNoise = b.add("noise.feet").name("Pedals").range(0, 1).def(0.3).modulatable().group("Noises");
@@ -86,7 +86,7 @@ struct ReedOrgan : Synth {
   void defineMessages(MessageBuilder& b) override { treadle[0] = b.add("treadle.left"); treadle[1] = b.add("treadle.right"); }
   void defineModSources(ModSourceBuilder& b) override {
     gauge = b.add("wind.now").name("Wind");   // 0-1 for 0-1000 Pa
-    fanGauge = b.add("fan.now").name("Fan Speed");   // 0-1 for 0-10 beats a second
+    fanGauge = b.add("fan.now").name("Fan Speed");   // 0-1 for 0-15 beats a second
     footSource[0] = b.add("foot.left").name("Left Treadle"); footSource[1] = b.add("foot.right").name("Right Treadle");
   }
   void processEvents(EventContext& ctx) override {
@@ -308,7 +308,7 @@ struct ReedOrgan : Synth {
     fan.advance(dt, drawnFan, bellows.reservoir(), ctx.get(fanBeats));
     std::array<float, reed::kMaxBuses> coverStep{};
     for (std::size_t b = 0; b < cover.size(); ++b) coverStep[b] = (depth * fan.cover(int(b)) - cover[b]) / static_cast<float>(n);
-    ctx.setSource(fanGauge, static_cast<float>(std::min(1.0, fan.beats() / 10)));
+    ctx.setSource(fanGauge, static_cast<float>(std::min(1.0, fan.beats() / 15)));
 
     for (int i = 0; i < n; ++i) {
       bank.tick([this](float flow) { return bellows.step(flow); }, air);

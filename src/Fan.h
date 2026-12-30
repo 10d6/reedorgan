@@ -18,14 +18,16 @@ class Fan {
   // what the builder set it to give at 600 Pa.
   void advance(double dt, double valve, double pressure, double beatsAtNormal) {
     const double w0 = kPi * beatsAtNormal;
+    // Set faster than a real one, it gets a stronger motor, brake and weight, so it starts and stops in the same time.
+    const double strong = std::max(1.0, beatsAtNormal / 5.25), push = kPush * strong;
     // The motor's push goes as its airflow, the paddle's drag as speed squared: so twice
     // the air gives at most 1.41 times the speed (KB 2.5).
-    const double drag = kPush * (1 - kRub) / (w0 * w0);
-    double torque = kPush * valve * std::sqrt(std::max(0.0, pressure) / 600) - drag * speed_ * std::fabs(speed_);
-    double rub = kPush * kRub;
+    const double drag = push * (1 - kRub) / (w0 * w0);
+    double torque = push * valve * std::sqrt(std::max(0.0, pressure) / 600) - drag * speed_ * std::fabs(speed_);
+    double rub = push * kRub;
     if (valve <= 0) {   // pushed in: a brake that eases off as it slows, and a weight that swings it edge-on
-      const double c = std::cos(angle_), side = std::sin(2 * angle_); rub += kBrake * std::min(1.0, std::fabs(speed_));
-      torque += kCatch * (side + (side < 0 ? -0.25 : 0.25) * c * c);   // the second part: it can't balance flat across the reeds
+      const double c = std::cos(angle_), side = std::sin(2 * angle_); rub += kBrake * strong * std::min(1.0, std::fabs(speed_));
+      torque += kCatch * strong * (side + (side < 0 ? -0.25 : 0.25) * c * c);   // the second part: it can't balance flat across the reeds
     }
     const double before = speed_; speed_ += torque * dt;
     const double loss = rub * dt;
