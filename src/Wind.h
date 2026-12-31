@@ -49,12 +49,12 @@ class Wind {
       pump += want * (1 - lump + lump * kPi / 2 * press);
       depth_ += (std::min(1.0, 0.25 + want / 7000) - depth_) * std::min(1.0, 3 * dt);
       const std::size_t f = beat_ >= 1 ? 1 : 0; const bool resting = want < 60;
-      auto_[f] = resting ? 0 : depth_ * press; auto_[1 - f] *= std::max(0.0, 1 - 8 * dt);
+      auto_[f] = resting ? 0 : depth_ * press; auto_[1 - f] *= std::max(0.0, 1 - 8 * dt); if (auto_[1 - f] < 1e-15) auto_[1 - f] = 0;
       if (!who.playing || reeds <= 40) pump_ = 0; else pump_ = want;
     } else { auto_ = {}; pump_ = pump; }
     if (who.swayed && !who.playing) { fell_ = -1; pump_ = 0; }   // treadles moved by modulation keep the wind up in silence between pieces
     pump /= 1 + kWorn * leaks_;   // tired feeders lose some of each stroke; the player doesn't allow for it
-    moving_ += (pump_ - moving_) * std::min(1.0, 12 * dt);
+    moving_ += (pump_ - moving_) * std::min(1.0, 12 * dt); if (moving_ < 1e-18) moving_ = 0;
     const double room = who.direct || store_ < kSlack ? kDirectRoom : held;
     double relief = std::max(0.0, store_ - kRelief) * 300;
     // Asked for less wind, the automatic player eases the safety valve open. A liberty: feet

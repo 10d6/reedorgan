@@ -72,6 +72,12 @@ class Noises {
       const float y = x + c.a * c.y1 - c.b * c.y2; c.y2 = c.y1; c.y1 = y; out[c.zone] += y * std::min(1.f, float(c.left) * 0.004f);
     }
   }
+  // Once a block, after it: drops what has died away (Case::rest says why).
+  void rest() {
+    auto drop = [](float& v) { if (std::fabs(v) < 1e-20f) v = 0; };
+    for (std::size_t z = 0; z < kZones; ++z) { drop(top_[z]); drop(hiss_[z]); drop(bed_[z]); }
+    drop(rush_);
+  }
   float chance() { return unit(); }
   // Air pushed out of the feeders, low down in the case.
   float rush(float flow) { rush_ += rushLow_ * (white() * std::sqrt(std::max(0.f, flow)) - rush_); return rush_; }

@@ -67,7 +67,7 @@ struct Line {
     since_ += dt; ease(width_, s.width, 0.03); ease(tint_, s.colour, 0.03);
     if (s.rate != asked_) { asked_ = s.rate; pace_ = 0.1; }
     ease(rate_, s.rate, pace_);
-    if (hushed_) ease(swell_, 0, 0.05); else { const double u = std::clamp(since_ / grows_, 0.0, 1.0); swell_ = u * u * (3 - 2 * u); }
+    if (hushed_) { ease(swell_, 0, 0.05); if (swell_ < 1e-15) swell_ = 0; } else { const double u = std::clamp(since_ / grows_, 0.0, 1.0); swell_ = u * u * (3 - 2 * u); }
     phase_ += dt * (rate_ + s.rate * 0.08 * natural * rateWander); phase_ -= std::floor(phase_);
     const double wave = std::sin(2 * kPi * phase_) * swell_;
     cents += wave * width_ * (1 + 0.25 * natural * widthWander);

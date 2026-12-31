@@ -189,8 +189,14 @@ struct ReedOrgan : Synth {
   std::array<int, reed::kReeds> loose{}, stopOf{}; std::array<float, reed::kReeds> rattling{}, pitch{}; int looseCount = 0;   // the reeds that buzz now
 
   std::array<float, kStops> drawn{}, loudness{};
+  // A stop's volume as a gain. Most blocks every note asks for the same one, so it's kept.
+  std::array<float, kStops> askedDb{}, askedGain{};
+  float volumeGain(int s, float db) { const std::size_t i = std::size_t(s); if (db != askedDb[i] || askedGain[i] == 0) { askedDb[i] = db; askedGain[i] = dsp::dbToGain(db); } return askedGain[i]; }
+  // What tuneKey last worked from, for each key's reeds. The same again would only set them where they are.
+  struct Tuned { double hz = 0, cents = 0, colour = 0; float bright = 0, gain = 0, level = 0, uneven = 0, grime = 0; std::array<float, kStops> volume{}; bool operator==(const Tuned&) const = default; };
+  std::array<Tuned, reed::kHighKey - reed::kLowKey + 1> tuned{};
   reed::ReedBank bank;
-  std::array<reed::Decimator, reed::kMaxBuses> down;
+  reed::Decimator down;
   std::array<float, reed::kMaxBuses> panL{}, panR{};
   Case cabinet;
   Noises noises;
@@ -246,10 +252,9 @@ struct ReedOrgan : Synth {
       }
     }
     seep.fill(0); wasTip.fill(0); looseCount = 0; grime = 0;
-    bank.prepare(specs, buses, info.sampleRate, os);
+    bank.prepare(specs, buses, info.sampleRate, os); down.prepare(os); tuned.fill(Tuned{});
     diffScale = kLevel * static_cast<float>(info.sampleRate) * static_cast<float>(os);
     for (int b = 0; b < reed::kMaxBuses; ++b) {
-      down[std::size_t(b)].prepare(os);
       dsp::panGains((b - 1.5f) * 0.3f, panL[std::size_t(b)], panR[std::size_t(b)]);   // the keyboard's width
     }
     static_assert(Fan::kZones == reed::kMaxBuses);
@@ -290,7 +295,12 @@ struct ReedOrgan : Synth {
     if (opened > 0) noises.puff(zone(note), kPuff * opened * k.gain * k.level * static_cast<float>(std::sqrt(std::max(0.0, bellows.reservoir()) / kNormalWind)));
   }
   void tuneKey(int note, float unevenness) {
-    Key k = holder(note); if (k.hz <= 0 || (!k.down() && k.fade >= 1)) return;
+    auto sounds = [this](int n) { const Key& k = keys[std::size_t(n)]; return k.down() || k.fade < 1; };
+    if (!sounds(note) && !(note >= reed::kSplit + 12 ? sounds(note - 12) : note < reed::kSplit - 12 && sounds(note + 12))) return;
+    const Key k = holder(note); if (k.hz <= 0 || (!k.down() && k.fade >= 1)) return;
+    const Tuned now{k.hz, k.line.cents, k.line.colour, k.bright, k.gain, k.level, unevenness, grime, k.volume};
+    Tuned& last = tuned[std::size_t(note - reed::kLowKey)]; if (now == last) return;
+    last = now;
     const double sung = k.hz * std::exp2(k.line.cents / 1200);
     // Brighter is a little louder, most of all for high notes. Taken back out, so it only changes the tone.
     const float high = std::clamp(0.35f + 0.021f * static_cast<float>(note - reed::kLowKey), 0.35f, k.bright > 0 ? 1.f : 1.6f);
@@ -359,7 +369,7 @@ struct ReedOrgan : Synth {
     for (int s = 0; s < kStops; ++s) { float v = std::max(ctx.get(stops[std::size_t(s)]), lever); if (v < 0.02f) v = 0; if (v != drawn[std::size_t(s)]) {
       const float was = drawn[std::size_t(s)]; if (settled && (was == 0 || v == 0)) noises.hit(v == 0 ? Noises::StopIn : Noises::StopOut, kStop[s].treble ? 2 : 0, knock * 2, 0);
       drawn[std::size_t(s)] = v; moved = true; } }
-    for (std::size_t s = 0; s < kStops; ++s) loudness[s] = dsp::dbToGain(ctx.get(volumes[s]));
+    for (std::size_t s = 0; s < kStops; ++s) loudness[s] = volumeGain(int(s), ctx.get(volumes[s]));
     const sing::Settings voice{ctx.get(vibWidth), ctx.get(vibRate), ctx.get(vibDelay), ctx.get(vibColour)}; const float dip = ctx.get(scoopDepth);
     const float bright = ctx.get(brightness), release = ctx.get(letGo);
     bank.setVoicing(ctx.get(bloom), ctx.get(ring), ctx.get(cells));
@@ -413,7 +423,8 @@ struct ReedOrgan : Synth {
       if (moved || shifted[std::size_t(k)] || shifted[std::size_t(other)]) setKey(k, 0.05f);
     }
 
-    if (bleeding > 0 || seeping) { seepage(bleeding, unevenness); seeping = bleeding > 0; }
+    if (bleeding > 0 || seeping) { tuned.fill(Tuned{});   // it retunes reeds of its own
+      seepage(bleeding, unevenness); seeping = bleeding > 0; }
     looseCount = 0; if (const float b = old(buzz); b > 0) for (int i = 0; i < reed::kReeds; ++i) if (buzzes[std::size_t(i)] < kLoose * b && opening[std::size_t(i)] > 0) {
       const Key k = holder(noteOf[std::size_t(i)]); const std::size_t at = std::size_t(looseCount++); loose[at] = i;
       rattling[at] = kRattle * k.gain * k.level * k.volume[std::size_t(stopOf[std::size_t(i)])] * 262 / pitch[std::size_t(i)];   // high reeds strike more often, and are lighter
@@ -444,13 +455,14 @@ struct ReedOrgan : Synth {
     const float hissing = kHiss * loud(ctx.get(airNoise)), rushing = feet * 0.012f, moving = static_cast<float>(bellows.moving());
     fan.advance(dt, drawnFan, bellows.reservoir(), ctx.get(fanBeats));
     std::array<float, reed::kMaxBuses> coverStep{};
-    for (std::size_t b = 0; b < cover.size(); ++b) coverStep[b] = (depth * fan.cover(int(b)) - cover[b]) / static_cast<float>(n);
+    for (std::size_t b = 0; b < cover.size(); ++b) { if (std::fabs(cover[b]) < 1e-15f) cover[b] = 0; const float to = depth * fan.cover(int(b)); coverStep[b] = ((to < 1e-15f ? 0 : to) - cover[b]) / static_cast<float>(n); }
     ctx.setSource(fanGauge, static_cast<float>(std::min(1.0, fan.beats() / 25)));
 
     for (int i = 0; i < n; ++i) {
       bank.tick([this](float flow) { return bellows.step(flow); }, air);
-      float l = 0, r = 0, under[reed::kMaxBuses], beside[reed::kMaxBuses] = {};
-      for (std::size_t b = 0; b < reed::kMaxBuses; ++b) { float x = down[b].process(air[b], diffScale) + hissing * noises.hiss(int(b), air[b][os - 1] + (b == 1 || b == 2 ? sigh : 0.f));
+      float l = 0, r = 0, under[reed::kMaxBuses], beside[reed::kMaxBuses] = {}, direct4[reed::kMaxBuses];
+      down.process(air, diffScale, direct4);
+      for (std::size_t b = 0; b < reed::kMaxBuses; ++b) { float x = direct4[b] + hissing * noises.hiss(int(b), air[b][os - 1] + (b == 1 || b == 2 ? sigh : 0.f));
         cover[b] += coverStep[b]; const float low = behind[b].lowpass(x), c = 0.9f * cover[b];
         x = (x + c * (low - x)) * (1 - 0.4f * c);   // covered, it's duller and a little softer
         under[b] = x; }
@@ -467,6 +479,7 @@ struct ReedOrgan : Synth {
       cabinet.process(under, beside, panL.data(), panR.data(), l, r); l *= kOutput; r *= kOutput;
       io.left[i] += l; io.right[i] += r; revL[i] = l; revR[i] = r;
     }
+    cabinet.rest(); noises.rest();
     if (ctx.bus().shared) return;   // in a multi, the shared Room takes the output
     const float mix = ctx.get(room); roomFx.set(mix > 0.001f && !ctx.fxBypassed());
     dsp::Reverb::Settings st{}; st.type = 0; st.decay = 1; st.size = 1; st.damping = 55; st.predelayMs = 4; st.earlyDb = 0; st.lowCutHz = 60; st.highCutHz = 9000; st.on = roomFx.active();
@@ -489,7 +502,7 @@ void KeyVoice::render(VoiceContext& ctx, Buffer&) {
   h.scoop = ctx.get(synth.scoopDepth); h.voice = {ctx.get(synth.vibWidth), ctx.get(synth.vibRate), ctx.get(synth.vibDelay), ctx.get(synth.vibColour)};
   const float lever = ctx.get(synth.grand);
   for (int s = 0; s < kStops; ++s) if (kStop[s].treble == (int(note) >= reed::kSplit)) { const float v = std::max(ctx.get(synth.stops[std::size_t(s)]), lever); h.stop[std::size_t(s)] = std::max(h.stop[std::size_t(s)], v < 0.02f ? 0.f : v);
-    h.volume[std::size_t(s)] = std::max(h.volume[std::size_t(s)], dsp::dbToGain(ctx.get(synth.volumes[std::size_t(s)]))); }
+    h.volume[std::size_t(s)] = std::max(h.volume[std::size_t(s)], synth.volumeGain(s, ctx.get(synth.volumes[std::size_t(s)]))); }
 }
 
 SK_SYNTH(ReedOrgan)

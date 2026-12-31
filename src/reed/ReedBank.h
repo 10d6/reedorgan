@@ -9,6 +9,7 @@
 // flow m/s x mm2 (= mL/s), pressure Pa.
 #pragma once
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <vector>
 #include "F4.h"
@@ -62,10 +63,10 @@ class ReedBank {
   void setOpening(int i, float amount, double seconds) {
     Reed& r = reeds_[std::size_t(i)]; if (r.slot < 0) { if (amount <= kShut) return; seat(r, i); }
     Lane& l = lanes_[std::size_t(r.slot / 4)]; const int k = r.slot % 4;
-    l.target[k] = std::max(amount, kShut); l.rate[k] = float(1.0 / std::max(1.0, seconds * base_));
+    l.steady = false; l.target[k] = std::max(amount, kShut); l.rate[k] = float(1.0 / std::max(1.0, seconds * base_));
   }
   // Heard at once by a silent reed, over a few ms by a sounding one.
-  void setLevel(int i, float gain) { Reed& r = reeds_[std::size_t(i)]; r.level = gain; if (r.slot >= 0) lanes_[std::size_t(r.slot / 4)].goal[r.slot % 4] = gain; }
+  void setLevel(int i, float gain) { Reed& r = reeds_[std::size_t(i)]; if (r.level == gain) return; r.level = gain; if (r.slot >= 0) { Lane& l = lanes_[std::size_t(r.slot / 4)]; l.goal[r.slot % 4] = gain; l.steady = false; } }
   // Dirt on reed i: 0 clean, 1 thick. Its weight and drag make the tongue slow to speak and soft.
   void setDirt(int i, float dirt) {
     Reed& r = reeds_[std::size_t(i)]; if (r.dirt == dirt) return; r.dirt = dirt;
@@ -84,7 +85,7 @@ class ReedBank {
   // cells: how strongly each cell colours its reed (not the flutes, which have tubes).
   void setVoicing(float bloom, float ring, float cells) {
     bloomGoal_ = bloom * bloom;
-    if (ring != ring_) { ring_ = ring; ringTime_ = std::pow(3.0, 2 * ring - 1.0); ringLevel_ = kRing * 2 * ring; for (Reed& r : reeds_) if (r.slot >= 0) lanes_[std::size_t(r.slot / 4)].still_[r.slot % 4] = rings(r.c.still); }
+    if (ring != ring_) { ring_ = ring; ringTime_ = std::pow(3.0, 2 * ring - 1.0); ringLevel_ = kRing * 2 * ring; for (Lane& l : lanes_) l.steady = false; for (Reed& r : reeds_) if (r.slot >= 0) lanes_[std::size_t(r.slot / 4)].still_[r.slot % 4] = rings(r.c.still); }
     if (cells != cells_) { cells_ = cells; cellGain_ = cells <= 0.5f ? 2 * cells : 1 + 6 * (cells - 0.5f); for (Reed& r : reeds_) if (r.slot >= 0) lanes_[std::size_t(r.slot / 4)].ckGoal[r.slot % 4] = coloured(r.c); }
   }
   void silence() { for (Reed& r : reeds_) if (r.slot >= 0) unseat(r); used_ = 0; total_ = 0; }
@@ -149,12 +150,13 @@ class ReedBank {
     float x[4], v[4], U[4], a11[4], a12[4], a21[4], a22[4], x0lo[4], x0hi[4], per[4], fit2[4], plate[4], jetS[4], jetP[4], loss[4], B[4], push[4], drag[4], swept[4], sweptNow[4], level[4], goal[4], heard[4], hole[4], ca[4], cb[4], cg[4], cn[4], ck[4], cd[4], cl[4], hold[4], still_[4];
     float ckGoal[4], splitGoal[4], split[4], follow[4], full[4], p1[4], p2[4], swing1[4], swing2[4], edge[4], edgeGoal[4], edgeNow[4]; bool shaped = false;
     float open[4], rate[4], target[4]; int bus[4], reed[4], still[4]; bool oneBus = true; int reeds = 0;
+    bool steady = false;   // every pallet and level here has arrived: nothing for pallets() to move
   };
   // Damped this little, the air leaking past keeps a shut-in tongue going. So a long ring is also faded, to nothing by its end.
   float fading(int still) const { const float t = float(still / (base_ * ringTime_)); return std::max(0.f, 1 - t * t * float(std::min(1.0, 2 * (ringTime_ - 1)))); }
   float rings(float still) const { return ringTime_ == 1 ? still : float(std::pow(double(still), 1 / ringTime_)); }
   float coloured(const Coefs& c) const { return c.cd == 0 ? c.ck : c.ck * cellGain_; }
-  void turn(Lane& l, int k, const Coefs& c) { l.a11[k] = c.a11; l.a12[k] = c.a12; l.a21[k] = c.a21; l.a22[k] = c.a22; l.still_[k] = rings(c.still); }
+  void turn(Lane& l, int k, const Coefs& c) { l.a11[k] = c.a11; l.a12[k] = c.a12; l.a21[k] = c.a21; l.a22[k] = c.a22; l.still_[k] = rings(c.still); l.steady = false; }
   void fill(Lane& l, int k, const Coefs& c) {
     turn(l, k, c); l.x[k] = l.v[k] = l.U[k] = 0; l.x0lo[k] = c.x0lo; l.x0hi[k] = c.x0hi; l.per[k] = c.per; l.fit2[k] = c.fit2; l.plate[k] = c.plate; l.jetS[k] = c.jetS; l.jetP[k] = c.jetP;
     l.loss[k] = c.loss; l.push[k] = c.push; l.drag[k] = c.drag; l.swept[k] = c.swept; l.sweptNow[k] = 0; l.heard[k] = 0; l.ca[k] = l.cb[k] = 0; l.cg[k] = c.cg; l.cn[k] = c.cn; l.ck[k] = l.ckGoal[k] = coloured(c); l.cd[k] = c.cd; l.cl[k] = c.cl; l.hold[k] = 1; l.hole[k] = c.hole; l.B[k] = 1e12f; l.open[k] = kShut; l.rate[k] = 1; l.target[k] = kShut; l.still[k] = 0;
@@ -186,8 +188,11 @@ class ReedBank {
       store(l.edge, ne); store(l.edgeNow, ne * r4 / (r4 + set1(bloom_) * (one - r4) + set1(1e-9f)));
       for (int k = 0; k < 4; ++k) if (std::fabs(l.edge[k] - l.edgeGoal[k]) < 1e-4f) l.edge[k] = l.edgeGoal[k];
     }
+    if (l.steady) return;
+    bool steady = true;
     for (int k = 0; k < 4; ++k) {
       if (l.reed[k] < 0) continue;
+      const float opened = l.open[k], level = l.level[k];
       l.open[k] = l.open[k] < l.target[k] ? std::min(l.target[k], l.open[k] + l.rate[k]) : std::max(l.target[k], l.open[k] - l.rate[k]);
       l.level[k] += ease_ * (l.goal[k] - l.level[k]);
       const float area = std::max(l.open[k] * l.open[k] * l.open[k], kLeak);
@@ -197,9 +202,11 @@ class ReedBank {
       l.sweptNow[k] = l.swept[k] * l.level[k] * std::max(area, ringTime_ > 1 ? ringLevel_ * fading(l.still[k]) : ringLevel_); l.hold[k] = l.open[k] > 0.3f ? 1.f : l.still_[k];
       l.heard[k] = l.level[k] * std::min(1.f, l.open[k] * 12);   // the last of the leak closes without a step
       // Shut: the tongue rings down in its cell. Forget it after a second.
+      steady = steady && l.open[k] == opened && l.level[k] == level && l.open[k] > kShut;
       if (l.target[k] > kShut || l.open[k] > kShut) l.still[k] = 0;
       else if (++l.still[k] > int(base_ * std::max(1.0, ringTime_))) unseat(reeds_[std::size_t(l.reed[k])]);
     }
+    l.steady = steady;
   }
 
   std::vector<Lane> lanes_; std::vector<Reed> reeds_;
@@ -207,12 +214,15 @@ class ReedBank {
   float bloom_ = 0, bloomGoal_ = 0, ring_ = 0.5f, ringLevel_ = kRing, cells_ = 0.5f, cellGain_ = 1; double ringTime_ = 1;
 };
 
-// The bank's output for one bus: rate of change of the flow, brought down to the
+// The bank's output for each bus: rate of change of the flow, brought down to the
 // output rate through a linear-phase low-pass (flat to 0.42, -80 dB from 0.58 of it).
+// The buses go through side by side, which keeps the processor busier than one after
+// another; one whose last `n_` steps were all silent is left out, as its answer is 0.
 class Decimator {
  public:
   void prepare(int oversample) {
-    os_ = oversample; n_ = 32 * os_; taps_.assign(std::size_t(n_), 0); hist_.assign(std::size_t(2 * n_), 0); pos_ = 0; last_ = 0;
+    os_ = oversample; n_ = 32 * os_; taps_.assign(std::size_t(n_), 0); pos_ = 0; last_ = {}; quiet_.fill(n_);
+    for (auto& h : hist_) h.assign(std::size_t(2 * n_), 0);
     double sum = 0; const double fc = 0.5 / os_, beta = 8.0;
     auto i0 = [](double x) { double s = 1, t = 1; for (int k = 1; k < 40; ++k) { t *= x / (2 * k); s += t * t; } return s; };
     std::vector<double> h(std::size_t(n_), 0.0);
@@ -220,13 +230,26 @@ class Decimator {
       h[std::size_t(i)] = std::sin(2 * kPi * fc * t) / (kPi * t) * i0(beta * std::sqrt(std::max(0.0, 1 - u * u))) / i0(beta); sum += h[std::size_t(i)]; }
     for (int i = 0; i < n_; ++i) taps_[std::size_t(i)] = float(h[std::size_t(i)] / sum);
   }
-  float process(const float* flow, float scale) {
-    for (int s = 0; s < os_; ++s) { const float d = (flow[s] - last_) * scale; last_ = flow[s]; hist_[std::size_t(pos_)] = hist_[std::size_t(pos_ + n_)] = d; if (++pos_ == n_) pos_ = 0; }
-    const float* h = hist_.data() + pos_; F4 a = set1(0); for (int i = 0; i < n_; i += 4) a = a + load(h + i) * load(taps_.data() + i);
-    return sum(a);
+  void process(const float flow[kMaxBuses][8], float scale, float* out) {
+    const float* h[kMaxBuses]; int which[kMaxBuses], count = 0; const int next = pos_ + os_ == n_ ? 0 : pos_ + os_;   // n_ is a multiple of os_
+    for (int b = 0; b < kMaxBuses; ++b) {
+      const std::size_t z = std::size_t(b); float* to = hist_[z].data() + pos_; bool moved = false;
+      for (int s = 0; s < os_; ++s) { const float d = (flow[b][s] - last_[z]) * scale; last_[z] = flow[b][s]; to[s] = to[s + n_] = d; moved = moved || d != 0; }
+      out[b] = 0; quiet_[z] = moved ? 0 : std::min(n_, quiet_[z] + os_);
+      if (quiet_[z] < n_) { h[count] = hist_[z].data() + next; which[count++] = b; }
+    }
+    pos_ = next; float sums[kMaxBuses];
+    if (count == 4) filter<4>(h, sums); else if (count == 3) filter<3>(h, sums); else if (count == 2) filter<2>(h, sums); else if (count == 1) filter<1>(h, sums);
+    for (int c = 0; c < count; ++c) out[which[c]] = sums[c];
   }
  private:
-  std::vector<float> taps_, hist_; int os_ = 4, n_ = 128, pos_ = 0; float last_ = 0;
+  template <int N> void filter(const float* const* h, float* out) const {
+    F4 a[N]; for (F4& v : a) v = set1(0);
+    const float* t = taps_.data();
+    for (int i = 0; i < n_; i += 4) { const F4 w = load(t + i); for (int c = 0; c < N; ++c) a[c] = a[c] + load(h[c] + i) * w; }
+    for (int c = 0; c < N; ++c) out[c] = sum(a[c]);
+  }
+  std::vector<float> taps_; std::array<std::vector<float>, kMaxBuses> hist_; std::array<int, kMaxBuses> quiet_{}; std::array<float, kMaxBuses> last_{}; int os_ = 4, n_ = 128, pos_ = 0;
 };
 
 }  // namespace reed
