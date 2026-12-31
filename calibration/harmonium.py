@@ -3,16 +3,13 @@ and how fast does it speak? Follows the fundamental of the lower of its two sets
 that set has to itself. Also takes our own render of the same kind of notes (--ours spacing_s count).
 
     python3 calibration/harmonium.py <330410....wav>          writes harmonium_330410.csv here
-    python3 calibration/harmonium.py <render.wav> --ours 2.5 16
+    python3 calibration/harmonium.py <render.wav> --ours 2.5 14
 """
 import sys
-import numpy as np,soundfile as sf
+import numpy as np
 from scipy.signal import oaconvolve
-F=sys.argv[1]
-x,fs=sf.read(F);m=x.mean(1)
-B=[(0,10.8),(10.9,22.2),(22.5,31.2),(31.4,39.9),(40.1,50.2),(51.2,61.7),(61.9,71.2),(71.3,80.5),(80.6,88.5),(88.5,99.3),(99.3,108.4),(108.4,116.3),(116.4,125),(125,128.7),(128.7,136.7),(136.7,144.1),(144.1,153.1),(153.1,161),(161,169),(169,179.1),(179.1,189.4),(189.4,200.1),(200.1,209.2),(209.2,219.2),(219.2,228.3),(228.3,239.4),(239.4,249.1),(249.1,259.6),(259.6,270.1),(270.1,280),(280,291.4),(291.4,301.6),(301.6,311.4),(311.4,318.6),(318.6,328.8),(328.8,337.3),(337.3,346.6),(346.6,355),(355,363.8),(363.8,373.6)]
-if '--ours' in sys.argv:
-    i=sys.argv.index('--ours');d=float(sys.argv[i+1]);B=[(k*d,k*d+d) for k in range(int(sys.argv[i+2]))]
+from takes import load
+m,fs,B=load()
 def comp(s,fr,win):
     w=int(win*fs);k=np.hanning(w);k/=k.sum();return 2*oaconvolve(s*np.exp(-2j*np.pi*fr*np.arange(len(s))/fs),k,'same')
 R=[]

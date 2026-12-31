@@ -4,7 +4,22 @@
 |---|---|
 | `harmonium_330410.csv` | Each note of a real harmonium: pitch, how pitch moves with level, attack. Measured by `harmonium.py` |
 | `harmonium.py` | The measurement; also run on our own renders, so the two compare like for like |
+| `onset.py`, `release.py`, `hiss.py` | How notes start and end, and the air under them: same treatment for the recording and for our renders |
+| `ours.json` | The scene to compare: 14 notes, 2.5 s apart |
+| `takes.py` | Shared: where each note is in the recording |
 | `reed_design.txt` | Output of `tools/lab/design.cpp` (750 tries a note); `tools/lab/fit_scale.py` draws the curves in `src/reed/Scale.h` through it |
+
+To compare the two (the recording is a free download from Freesound, with a login):
+
+```
+./build/reed_organ_render calibration/ours.json --out ours.wav
+python3 calibration/onset.py ours.wav --ours 2.5 14
+python3 calibration/onset.py <330410....wav>
+```
+
+Measured 31 December 2026: hiss within 6 dB in every octave; harmonics follow the fundamental as
+in the recording with *Bloom* at a quarter, too soon without; attacks 23 cycles against 17 at an
+ordinary touch. Ours falls faster at the end of a note, partly because the recording has a room.
 
 ## The harmonium recording
 

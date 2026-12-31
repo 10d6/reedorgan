@@ -33,7 +33,8 @@ An **Expression** tab makes it sing: notes that scoop up into pitch, and a vibra
 grows in on held notes. The idea and the details come from Parlour.
 
 Click a stop to draw it or push it in, or drag it part way. Low notes take a moment to speak and high ones start at once, as real reeds do.
-Key speed changes how a note starts, not how loud it is.
+How hard you play changes how a note starts, not how loud it is, as on a real one. *Touch Volume*
+makes gentle notes softer if you'd rather; the *Expression* presets use it.
 
 **The wind is real too.** Every reed draws air from one reservoir, so a big chord
 can pull it down. Pumping is automatic unless you turn it off;
@@ -56,14 +57,15 @@ The reeds sit in a wooden **case** that rings with them, under a **swell** whose
 the *Forte* stops can hold open. Keys, valves, stops, pedals and air make their
 small **noises**; each has its own control, and off is off.
 
-An **arpeggiator**, a **step sequencer** and a **modulation matrix** (four LFOs, two
+An **arpeggiator**, a **step sequencer** and a **modulation matrix** (twelve routes, four LFOs, two
 drawn shapes) play and move it in ways no player could. The *Motion* presets show them.
 
-**Still to come:** finishing the page, more presets, and tuning by ear
+**Still to come:** more presets, tuning by ear, and perhaps a harmonium
 ([plan](docs/PLAN.md)).
 
 How it works: [docs/MODEL.md](docs/MODEL.md). Building it and running the
-checks: [CLAUDE.md](CLAUDE.md).
+checks: [CLAUDE.md](CLAUDE.md). Measuring what a control does:
+[tools/measure](tools/measure/README.md).
 
 ```
 cmake -S . -B build -G Ninja && cmake --build build
