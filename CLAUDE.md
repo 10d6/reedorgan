@@ -11,7 +11,12 @@ what each number rests on and what's still wrong. Keep MODEL.md true to the code
 **Changing the reeds** (`src/reed/Scale.h`, `ReedBank.h`, anything in `ReedSpec`):
 run `reed_lab` (every reed must speak at 400, 600 and 900 Pa), then
 `reed_lab tune src/reed/Tuning.h`, rebuild, and `--check`. Measure attacks with
-`calibration/harmonium.py`. Judge clicks on a spectrogram of a release.
+`calibration/harmonium.py` and `onset.py`. Judge clicks on a spectrogram of a release.
+
+**Working with the owner:** short, plain replies that say what to try and ask one or two
+questions. Ordinary knobs and sliders over drawn hardware, and no distracting animation. New
+controls start where they change nothing, bit for bit: the owner likes the tone. You can't hear it,
+so measure, say what is measured and what is judgement, and let them decide.
 
 ## Ground rules
 
@@ -68,10 +73,17 @@ cmake -S . -B build -G Ninja && cmake --build build
 ./build/reed_lab scale all            # every reed, one line each
 python3 synthkit/tools/stress.py build/reed_organ_render 300 room.mix=0   # random playing: every note must stop (API.md §10; effects' mix at 0)
 
+# what a control really does, and what a change moved (tools/measure/README.md)
+cp build/reed_organ_render /tmp/old                    # before changing anything
+python3 tools/measure/compare.py /tmp/old              # which test scenes changed?
+python3 tools/measure/loudness.py                      # also stops, voicing, age, expression
+
 # browser page (API.md §11)
 cmake -S . -B build-web -G Ninja -DCMAKE_TOOLCHAIN_FILE=synthkit/cmake/wasm32-wasi.cmake && cmake --build build-web
 node synthkit/web/test/browser-test.cjs build-web/web/reed_organ.html build-web/test tests/chord.json
 node synthkit/web/test/bench-web.cjs build-web/web/reed_organ.html tests/chord.json   # browser speed
+
+node tools/page_check.cjs build-web/web/reed_organ.html [folder for screenshots]   # tabs, layout, treadles
 
 # plugins (API.md §12)
 cmake -S . -B build-plugin -G Ninja -DSYNTHKIT_PLUGIN=ON -DSYNTHKIT_WEB_UI_DIR=$PWD/build-web/web && cmake --build build-plugin

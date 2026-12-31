@@ -1,11 +1,15 @@
 # Development plan
 
 Written 28 December 2026, before any code; a copy of the owner's plan document.
-**Status:** stages 1 to 5 done. Added on request: arpeggiator,
-sequencer and modulation. Built early: every stop and half-drawn stops
-(stage 4), drawknobs (stage 6). Next: the page as a
-whole (stage 6), then calibration and presets (stage 7). What was learned since is in
-[MODEL.md](MODEL.md), which wins where the two differ.
+**Status (31 December 2026):** stages 1 to 5 done, and most of 6: drawknobs, treadles, gauges and
+tabs (sliders took the place of drawn knee levers, by request; no stop combinations yet). From
+stage 7: ageing, 23 presets and a comparison with a harmonium; left are listening rounds, final tuning
+and a check in Ableton Live. Stage 8 isn't started. Added on request, not in the plan: flute stops
+(317 reeds, not 226), stop volumes, voicing controls, arpeggiator, sequencer, modulation, Expression
+and Touch Volume. No version has been released.
+
+The rest of this page is the plan as written. What was learned since is in [MODEL.md](MODEL.md), which
+wins where the two differ.
 
 **Decided:** an Estey-style parlour organ; name "Reed Organ", id `reed-organ`,
 plugin code `Reed`. The Freesound harmonium is real and calibrates the attacks
@@ -95,7 +99,7 @@ The organ is a normal synthkit synth that sounds in `processGlobal`, because its
 - **Tuning:** use the event’s pitch plus synthkit’s scale, `sk.a4` and bend, then a small correction table so each reed sounds in tune at normal wind.
 - **Feature flags:** `sustainPedal: false`, no amp envelope, poly only, multis on. Bach-style counter and echo stay off.
 - **Controllers:** CC 11 and CC 4 move the knee swell; the mod wheel sets how hard the player pumps.
-- **Velocity:** affects only how fast the pallet opens, with a depth control that starts low. *Touch Volume*, off by default, lets it change loudness too.
+- **Velocity:** affects only how fast the pallet opens, with a depth control that starts low.
 - **Treadles:** page messages, as in the kit’s `examples/reed`. An automatic player pumps by default, so keys always sound.
 - **Page:** the kit’s panels until stage 6, then an organ cabinet of its own with drawstops, knee levers, treadles and a wind gauge.
 
@@ -143,10 +147,10 @@ Three kinds of evidence, in this order of trust:
 | Voicing changes detune reeds | Altering set or fit shifts pitch by several cents or more | Ship fixed voicings with their own tuning tables first; add live voicing controls later |
 | Air noise has no research behind it | The knowledge base lists mechanical noises but not the hiss of the jets | Model it as noise gated by each reed’s airflow, and tune it by ear |
 
-## Decisions needed
+## Decisions that were needed
 
-- [ ] **Permanent identity.** The scaffold proposes name “Reed Organ”, id `reed-organ`, plugin code `Reed`. The id and code cannot change after release.
-- [ ] **Recordings.** Can you record a reed organ, or download the Freesound harmonium? This affects final realism more than any other choice here.
+- [x] **Permanent identity.** Settled as proposed. The scaffold proposes name “Reed Organ”, id `reed-organ`, plugin code `Reed`. The id and code cannot change after release.
+- [x] **Recordings.** The harmonium was downloaded and measured; still none of an American organ. Can you record a reed organ, or download the Freesound harmonium? This affects final realism more than any other choice here.
 - [ ] **Sound target.** Is there a recording or instrument you want it to resemble? Otherwise the target is a well-kept Estey, close and fairly dry.
 
 Unless you say otherwise: A440 by default with period presets at A435, light wear, harmoniums after the American organ is finished, and CC 11 on the knee swell.

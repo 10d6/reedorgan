@@ -2,6 +2,10 @@
 
 KB = the [reed organ knowledge base](https://github.com/10d6/instrument-research/blob/main/docs/free_reeds/reed_organ_physical_modeling_kb.md).
 
+Most numbers here can be measured again: `reed_lab` for reeds, wind and fan,
+[`tools/measure/`](../tools/measure/README.md) for what each control does, and
+[`calibration/`](../calibration/README.md) against a real harmonium.
+
 ## 1. The parts
 
 Feet → reservoir → chest, and keys and stops → how far each reed's pallet is
@@ -33,12 +37,12 @@ it the published reed still attacks in 31 cycles (measured: 26-40) and falls
 **A pallet's opening** goes as its travel cubed. The hole is far larger than the
 reed's gap, so only the last of the travel throttles it: a straight ramp stopped
 the air within 0.3 ms and clicked. A half-drawn stop is the same thing: at A4 the
-Diapason is 1.6 dB softer and 5 cents flat half drawn, and 8 dB softer at 0.3.
+Diapason is 2 dB softer and 6 cents flat half drawn, 11 dB and 47 cents at 0.3 (`stops.py drawn`).
 
 **Letting go.** The pallet takes 45 ms to shut, by judgement; the note is gone long
 before that. Shut in its cell, the tongue swings on against the trapped air, and a
-tenth of the air it sweeps is still heard: a faint, nearly pure tone some 25 dB down
-that dies away over about 0.2 s. Fitted to the harmonium, whose notes drop at once
+tenth of the air it sweeps is still heard: a faint, nearly pure tone some 27 dB down,
+44 after 0.2 s. Fitted to the harmonium, whose notes drop at once
 and then trail off (part of that trail is the room it was recorded in).
 
 ## 3. The solver (`src/reed/ReedBank.h`)
@@ -47,8 +51,8 @@ Four times the output rate (twice above 50 kHz). Each step turns the tongue
 exactly as a damped oscillator and solves the flow as a quadratic: no iteration,
 stable at any gap. Four reeds at a time; only sounding reeds take a slot.
 
-Against Runge-Kutta in double precision (`reed_lab solver`): within 0.02 cents,
-0.03 dB in level and 0.25 dB in the second harmonic, from F0 to F7. Aliasing
+Against Runge-Kutta in double precision (`reed_lab solver`): within 0.03 cents,
+0.06 dB in level and 0.21 dB in the second harmonic, from F0 to F7. Aliasing
 below 16 kHz is about -77 dB. Cost on a 2.1 GHz Xeon: about 3 % of a core for 24
 reeds and two fifths of a core for all 317.
 
@@ -68,8 +72,9 @@ The top reeds come out shorter and closer-fitting than real ones. Bass tongues a
 up to 3 times heavier than plain brass (11 in the sub-bass); real ones are loaded.
 
 **Attack.** The first scale built up at 0.10 per cycle; a real harmonium does
-0.19 (`calibration/`), and Milne says American reeds are quicker still. This one
-does 0.14-0.22 and takes 17-22 cycles from -30 to -5 dB (harmonium: 17).
+0.19 (`calibration/`), and Milne says American reeds are quicker still. Played at velocity 90 as
+it comes, this one does 0.13-0.19 and takes 20-25 cycles from -30 to -5 dB (harmonium: 17). The
+hardest touch with *Touch* full does 0.16-0.44 in 15-21, so the pallet, not the reed, sets much of it.
 
 **Bloom.** On the harmonium the fundamental comes first and the upper harmonics
 follow 15-30 ms later. Tongues are therefore bent (`bend`): a small swing hardly
@@ -206,13 +211,14 @@ unevenly, while reeds slow down and drift. So the reeds stay, and a filter after
 one splits off its upper harmonics (two poles, from twice its pitch plus 300 Hz).
 
 - **Brightness:** those harmonics' level, 12 dB down to 12 up. Going up, the corner
-  climbs too, or it would only be louder. The tone's centre moves from about 0.6 to
-  1.4-2 times; loudness is held to about 1 dB (1.8 at the very top). Each note can have
+  climbs too, or it would only be louder. The tone's centre moves by 0.5 to 2 times in the bass and
+  0.8 to 1.2 at the top; loudness is held to about 1 dB (2 at the very top). Each note can have
   its own.
 - **Bloom:** they wait for the tongue. Their level follows the fourth power of its
-  swing against its full swing at 600 Pa (`kSwing`, from `reed_lab tune`). At full, as
-  the fundamental comes up, harmonics 6-12 are 16 dB down, then 11 and 8 at 20 ms steps;
-  the harmonium's are 20, 11 and 5. By itself a reed has 7, 5 and 4. Less wind darkens
+  swing against its full swing at 600 Pa (`kSwing`, from `reed_lab tune`). As
+  the fundamental comes up, and 20 and 40 ms later, the harmonium's harmonics 6-12 are 20, 11 and
+  5 dB down. Ours are 11, 6 and 3 without Bloom, 19, 9 and 4 at a quarter, 24, 20 and 15 at full:
+  a quarter is the closest (`calibration/onset.py`). Less wind darkens
   the tone as well. The law is ours; only its result is fitted.
 - **Release:** the pallet's travel, 10 to 500 ms (45).
 - **Ring On:** the shut-in reed's ring, from a third to three times as long and from
@@ -230,9 +236,9 @@ Coupled notes follow the key that was played. It is a choice, not a measurement.
 Expression presets use 0.4-0.6.
 
 The whole output is halved (`kOutput`, -6 dB) after the case, so nothing inside the model
-changes. Before that, *Full Organ* with eight notes peaked 3 dB over full scale, held back only
-by synthkit's limiter. Now ten notes at the hardest touch peak at -5.4 dBFS in the loudest
-preset, and at about -3 with Grand Organ, both couplers, the swell open and extra wind. Reeds'
+changes. Before that, Grand Organ with both couplers, the swell open and extra wind peaked up to
+3 dB over full scale, held back only by synthkit's limiter; it now peaks at about -3 dBFS. In the
+presets, ten notes at the hardest touch peak at -6 or less (`tools/measure/loudness.py`). Reeds'
 peaks often coincide, so peaks stand 10-15 dB above the average level. Every stop volume
 raised to +12 dB with all of that still reaches the limiter.
 
@@ -268,7 +274,7 @@ Left out: stuck notes ("cyphers"), which would never stop; verdigris and cracked
 
 | | What | Level |
 |---|---|---|
-| Air | hiss at each quarter's reeds, in time with their puffs | **measured**: 46, 46, 53 and 66 dB under the note in the octaves from 700 Hz; a recorded harmonium has 45-49, 47-52, 54-59 and 70-75 |
+| Air | hiss at each quarter's reeds, in time with their puffs | **measured** (`calibration/hiss.py`): 50, 49, 58 and 71 dB under the note in the octaves from 700 Hz; a recorded harmonium has 50, 55, 54 and 71, each note up to about 8 either way |
 | Breath | a puff as a pallet cracks open, before the reed swings; gone in about 0.1 s | set so the hiss leads the note at the harmonium's level: about 57 dB under it, 60 ms ahead |
 | Keys and stops | a key landing on felt, a pallet sprung shut, a mute pulled or snapped down | by judgement |
 | Pedals | footfalls, and air leaving the feeders | by judgement |
@@ -286,8 +292,9 @@ stops as that note has them. Off, the sound is unchanged to the last bit.
 
 - **One pitch is one key.** Overlapping notes hold it down; it's struck again only
   once it has come up.
-- **Per note:** the stops, Grand Organ, `sk.level`, `sk.pitch`, `sk.a4` (Tune). Everything else is
-  shared, so per-note sources don't move it.
+- **Per note:** the stops and their volumes, Grand Organ, Touch Volume, Brightness, Scoop, and
+  Vibrato's width, rate, delay and colour; and the kit's `sk.level`, `sk.pitch` and `sk.a4` (Tune).
+  Everything else is shared, so per-note sources don't move it.
 - **Pan** (`sk.pan`) is the kit's, at the output. It places single notes by panning their
   voices, and ours are silent, so only shared sources move it.
 - **Note envelope:** off by default. It fades the reed under an open pallet; a release
@@ -319,17 +326,18 @@ bit. They retune the tongues themselves while they sound, so the reeds slide.
 
 ## 14. Known limits
 
+- **Attacks are a little slow** at an ordinary touch: 23 cycles against the harmonium's 17 (§4).
 - **It starts on too little wind:** the published reed sounds at 100 Pa; measured
   reeds need about 200.
-- **Bass gets no louder above 600 Pa,** and the Dolce's falls about 1 dB. Real
+- **Bass gets no louder above 600 Pa,** and the Dolce's falls 1 to 2 dB. Real
   reeds level off too, but this isn't checked.
 - **The sub-bass follows the wind:** its lowest note moves about 50 cents from
   400 to 900 Pa.
 - **Wind moves pitch very little above C4** (under 2 cents). Milne heard no
   change; the harmonium shows a few cents.
-- **Barely drawn stops go the wrong way:** below about a third the pitch comes back
-  up (A4: 2 cents sharp at 0.3, 7 at 0.2), where a real mute should keep
-  flattening. At 0.1 the reed doesn't speak.
+- **Barely drawn stops go too flat:** A4 is 47 cents flat at 0.3 and two semitones at 0.2, 23 dB
+  down, where a published model's partly closed pallet gives about 40 (KB §5). From about 0.15 down the reed doesn't
+  speak. *Grand Organ* passes through this on its way up. It came with the cubed pallet opening (§2).
 - **The case, the cells' strength and the knocks are by judgement,** and the room is
   synthkit's. The fan makes no sound of its own.
 - **Tone is unverified.** Nothing measured says how bright an American organ's
