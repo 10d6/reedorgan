@@ -26,7 +26,9 @@ inline F4 operator-(F4 a, F4 b) { return {wasm_f32x4_sub(a.v, b.v)}; }
 inline F4 operator*(F4 a, F4 b) { return {wasm_f32x4_mul(a.v, b.v)}; }
 inline F4 operator/(F4 a, F4 b) { return {wasm_f32x4_div(a.v, b.v)}; }
 inline F4 sqrt(F4 a) { return {wasm_f32x4_sqrt(a.v)}; }
-inline F4 max(F4 a, F4 b) { return {wasm_f32x4_max(a.v, b.v)}; }
+// pmax with its arguments turned round is SSE's max exactly, and one instruction there; wasm's own
+// max has rules for NaN and -0 that cost a PC nine.
+inline F4 max(F4 a, F4 b) { return {wasm_f32x4_pmax(b.v, a.v)}; }
 #elif REED_F4_SSE
 struct F4 { __m128 v; };
 inline F4 set1(float a) { return {_mm_set1_ps(a)}; }

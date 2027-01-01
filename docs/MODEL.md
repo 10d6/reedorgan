@@ -56,6 +56,13 @@ Against Runge-Kutta in double precision (`reed_lab solver`): within 0.03 cents,
 below 16 kHz is about -77 dB. Cost on a 2.1 GHz Xeon: about 3 % of a core for 24
 reeds and two fifths of a core for all 317.
 
+Work whose answer is already known is skipped, never approximated: a slot whose
+pallets and levels have arrived (`steady`), an output filter with only silence in
+it, and a held key that nothing has changed (`Synth.cpp`, `tuneKey`). Anything new
+that moves a reed must clear those. States that die away are dropped at 1e-20
+(`rest()`), because WebAssembly can't flush denormals: without it, a browser page
+left alone after one note took half a core. When making this faster, compare renders sample for sample.
+
 ## 4. The reeds (`src/reed/Scale.h`)
 
 `design.cpp` searched at 29 pitches for sizes that speak at 400, 600 and 900 Pa
@@ -340,6 +347,9 @@ bit. They retune the tongues themselves while they sound, so the reeds slide.
   speak. *Grand Organ* passes through this on its way up. It came with the cubed pallet opening (§2).
 - **The case, the cells' strength and the knocks are by judgement,** and the room is
   synthkit's. The fan makes no sound of its own.
+- **The room keeps a browser busy after the last note:** about a tenth of a core, from
+  denormals inside synthkit's reverb. It also makes ready every space it has, some
+  6 MB, for the one used here. Both are the kit's to change.
 - **Tone is unverified.** Nothing measured says how bright an American organ's
   reeds are; that needs a recording.
 
@@ -352,3 +362,5 @@ bit. They retune the tongues themselves while they sound, so the reeds slide.
 - Shut pallets leaking 0.4 %: a tone at -45 dB that ended in a click.
 - A fan stopped by friction alone: at some moments it parked flat across the
   reeds and left them muffled. `reed_lab fan` lets go at 400 different moments.
+- Letting the room's reverb stop while nothing feeds it: it came back slightly
+  different (up to 0.02 of full scale) after a pause.

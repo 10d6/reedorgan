@@ -26,7 +26,7 @@ class Case {
     for (const double f : {92.0, 137.0, 208.0}) if (count_ < kModes) add(f, 11, rate, {0.8f, 0.8f, 0.8f, 0.8f}, 0.7f, 0.7f);   // the big panels, back and sides
     reset();
   }
-  void reset() { for (Four& m : mode_) for (int k = 0; k < 4; ++k) m.a[k] = m.b[k] = 0; low_ = {}; hi_ = {}; lo_ = {}; soft_ = {}; dc_ = {}; first_ = true; }
+  void reset() { for (Four& m : mode_) for (int k = 0; k < 4; ++k) m.a[k] = m.b[k] = 0; low_ = {}; hi_ = {}; lo_ = {}; soft_ = {}; dc_ = {}; first_ = true; ringing_ = false; }
 
   // Once a block. bass, treble: how open each half of the swell's lid is. body: how much of the case is heard.
   void set(float bass, float treble, float body, int frames) {
@@ -38,6 +38,17 @@ class Case {
     if (first_) body_ = body; dBody_ = (body - body_) / float(frames); first_ = false;
   }
 
+  // Once a block, after it. Filters left to die away end in numbers so small that a browser is many
+  // times slower with them, and can't be told to drop them as a PC can. At -400 dB, call it silence.
+  void rest() {
+    for (float& v : low_) drop(v);
+    for (float& v : soft_) drop(v);
+    for (float& v : dc_) drop(v);
+    if (!ringing_) return;
+    ringing_ = false;
+    for (Four& m : mode_) for (int k = 0; k < 4; ++k) if (std::fabs(m.a[k]) < kNothing && std::fabs(m.b[k]) < kNothing) m.a[k] = m.b[k] = 0; else ringing_ = true;
+  }
+
   // One sample. reeds: each quarter's sound under the lid. knocks: noises of the action, outside it.
   void process(const float* reeds, const float* knocks, const float* panL, const float* panR, float& left, float& right) {
     float in[kZones], l = 0, r = 0; body_ += dBody_;
@@ -46,7 +57,8 @@ class Case {
       in[z] = hi_[i] * reeds[z] + (lo_[i] - hi_[i]) * low_[i] + knocks[z]; l += in[z] * panL[z]; r += in[z] * panR[z]; }
     using reed::F4; using reed::load; using reed::set1;
     const F4 two = set1(2), i0 = set1(in[0]), i1 = set1(in[1]), i2 = set1(in[2]), i3 = set1(in[3]); F4 ringL = set1(0), ringR = ringL;
-    for (int k = 0; 4 * k < count_; ++k) { Four& m = mode_[std::size_t(k)];
+    ringing_ = ringing_ || in[0] != 0 || in[1] != 0 || in[2] != 0 || in[3] != 0;
+    if (ringing_) for (int k = 0; 4 * k < count_; ++k) { Four& m = mode_[std::size_t(k)];
       const F4 x = (load(m.in[0]) * i0 + load(m.in[1]) * i1) + (load(m.in[2]) * i2 + load(m.in[3]) * i3);
       const F4 a = load(m.a), b = load(m.b), g = load(m.g), v = (a + g * (x - b)) * load(m.n), w = b + g * v;
       store(m.a, two * v - a); store(m.b, two * w - b);
@@ -57,6 +69,8 @@ class Case {
  private:
   static constexpr double kPi = 3.14159265358979323846;
   static constexpr int kModes = 64;
+  static constexpr float kNothing = 1e-20f;
+  static void drop(float& v) { if (std::fabs(v) < kNothing) v = 0; }
   struct Four { float a[4] = {}, b[4] = {}, g[4] = {}, k[4] = {}, n[4] = {}, in[kZones][4] = {}, left[4] = {}, right[4] = {}; };
   static float coef(double hz, double rate) { return float(1 - std::exp(-2 * kPi * hz / rate)); }
   void add(double f, double q, double rate, const std::array<float, kZones>& in, float left, float right) {
@@ -67,5 +81,5 @@ class Case {
   float soften(std::size_t c, float x) { float& p = soft_[2 * c]; float& q = soft_[2 * c + 1]; p += air_ * (x - p); q += air_ * (p - q); dc_[c] += hum_ * (q - dc_[c]); return q - dc_[c]; }
   std::array<Four, kModes / 4> mode_{}; int count_ = 0;
   std::array<float, kZones> low_{}, hi_{}, lo_{}, dHi_{}, dLo_{}; std::array<float, 4> soft_{}; std::array<float, 2> dc_{};
-  float knee_ = 0, air_ = 0, hum_ = 0, body_ = 0, dBody_ = 0; bool first_ = true;
+  float knee_ = 0, air_ = 0, hum_ = 0, body_ = 0, dBody_ = 0; bool first_ = true, ringing_ = false;   // ringing: the case has something in it
 };

@@ -79,8 +79,8 @@ static void tune(const char* path) {
 
 static void speed() {
   std::vector<ReedSpec> v; for (int s = 0; s < kSets; ++s) for (int k = kSetInfo[s].lo; k <= kSetInfo[s].hi; ++k) v.push_back(reedFor(Set(s), soundingHz(Set(s), 440 * std::exp2((k - 69) / 12.0))));
-  for (int n : {24, 90, kReeds, -90}) { const bool voiced = n < 0; n = std::abs(n); ReedBank b; b.prepare(v, std::vector<int>(v.size(), 0), 48000, 4); if (voiced) b.setVoicing(1, 0.5f, 0.5f); for (int i = 0; i < n; ++i) b.setOpening(i, 1, 0.005); float air[kMaxBuses][8]; Decimator d; d.prepare(4); float a = 0;
-    const auto t = std::chrono::steady_clock::now(); for (int i = 0; i < 48000; ++i) { b.tick([](float) { return 600.f; }, air); a += d.process(air[0], 1); }
+  for (int n : {24, 90, kReeds, -90}) { const bool voiced = n < 0; n = std::abs(n); ReedBank b; b.prepare(v, std::vector<int>(v.size(), 0), 48000, 4); if (voiced) b.setVoicing(1, 0.5f, 0.5f); for (int i = 0; i < n; ++i) b.setOpening(i, 1, 0.005); float air[kMaxBuses][8]; Decimator d; d.prepare(4); float a = 0, out[kMaxBuses];
+    const auto t = std::chrono::steady_clock::now(); for (int i = 0; i < 48000; ++i) { b.tick([](float) { return 600.f; }, air); d.process(air, 1, out); a += out[0]; }
     std::printf("  %3d reeds: %.1f %% of a core%s%s\n", n, 100 * std::chrono::duration<double>(std::chrono::steady_clock::now() - t).count(), voiced ? " with Bloom" : "", std::isfinite(a) ? "" : " NOT FINITE"); check(std::isfinite(a), "finite"); }
 }
 
